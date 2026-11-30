@@ -9,6 +9,9 @@ end
 -- start.  The choice can be changed until the game starts.  A player who does not choose gets the old default
 -- (the factions in turn by team number).  The lobby option faction_menu = off hides the menu.
 --
+-- The guided tutorial is not offered here any more: it lives in the TUTORIAL button of the dashboard's menu bar
+-- (vb_dashboard.lua -> vb_tutorial.lua, also /vbtutorial), which works before the game starts and while it runs.
+--
 --   game/LuaUI/Widgets/vb_faction_menu.lua
 
 local SIDES = {
@@ -64,7 +67,7 @@ local function Layout()
 	local y2 = floor(vsy * 0.88)
 	local titleH = 74 * sc
 	local y1 = floor(y2 - ch - titleH - gap)
-	panel = { x1 = x0, y1 = y1, x2 = x0 + w, y2 = y2, sc = sc, titleH = titleH }
+	panel = { x1 = x0, y1 = y1, x2 = x0 + w, y2 = y2, sc = sc, titleH = titleH, tsc = min(1, cw / 250) }
 	for i = 1, #SIDES do
 		local cx = x0 + gap + (i - 1) * (cw + gap)
 		rects[i] = { x1 = cx, y1 = y1 + gap, x2 = cx + cw, y2 = y1 + gap + ch, i = i }
@@ -105,7 +108,8 @@ function widget:MousePress(x, y, button)
 	return true                                     -- the click is the menu's, not the map's
 end
 
-local KEYS = { [49] = 1, [50] = 2, [51] = 3, [52] = 4, [53] = 5, [257] = 1, [258] = 2, [259] = 3, [260] = 4, [261] = 5 }
+local KEYS = { [49] = 1, [50] = 2, [51] = 3, [52] = 4, [53] = 5,
+	[257] = 1, [258] = 2, [259] = 3, [260] = 4, [261] = 5 }
 function widget:KeyPress(key, mods, isRepeat)
 	if isRepeat or not Wanted() then return false end
 	local i = KEYS[key]
@@ -131,7 +135,7 @@ function widget:DrawScreen()
 	glRect(panel.x1, panel.y2 - 2, panel.x2, panel.y2); glRect(panel.x1, panel.y1, panel.x2, panel.y1 + 2)
 	Txt("CHOOSE YOUR FACTION", (panel.x1 + panel.x2) / 2, panel.y2 - 34 * sc, 26 * sc, "co", 0.95, 0.93, 1.0)
 	Txt(chosen and ("You play the " .. SIDES[chosen].title .. ". Press Start when ready, or pick another.")
-	    or "Click a faction, or press 1 - 5, then press Start. No choice: the factions are handed out in turn.",
+	    or "Click a faction, or press 1 - 5. Then press Start. No choice: the factions are handed out in turn.",
 	    (panel.x1 + panel.x2) / 2, panel.y2 - 60 * sc, 14 * sc, "co", 0.75, 0.74, 0.9)
 	-- the cards
 	local over = CardAt(mx or -1, my or -1)
@@ -148,9 +152,10 @@ function widget:DrawScreen()
 		local ex, ey = (r.x1 + r.x2) / 2 - e / 2, r.y2 - e - 12 * sc
 		glColor(1, 1, 1, 1); glTexture("sidepics/" .. string.lower(s.side) .. ".png"); glTexRect(ex, ey, ex + e, ey + e); glTexture(false)
 		local cx = (r.x1 + r.x2) / 2
-		Txt(s.title, cx, ey - 24 * sc, 17 * sc, "co", c[1], c[2], c[3])
-		Txt(s.organ, cx, ey - 42 * sc, 12 * sc, "co", 0.8, 0.8, 0.9, 0.8)
-		for k, line in ipairs(s.lines) do Txt(line, cx, ey - (64 + (k - 1) * 17) * sc, 13 * sc, "co", 0.88, 0.88, 0.95) end
+		local ts = panel.tsc or 1                       -- text shrinks a little when the cards are squeezed on a small screen
+		Txt(s.title, cx, ey - 24 * sc, 17 * sc * ts, "co", c[1], c[2], c[3])
+		Txt(s.organ, cx, ey - 42 * sc, 12 * sc * ts, "co", 0.8, 0.8, 0.9, 0.8)
+		for k, line in ipairs(s.lines) do Txt(line, cx, ey - (64 + (k - 1) * 17) * sc, 13 * sc * ts, "co", 0.88, 0.88, 0.95) end
 		if on then Txt("SELECTED", cx, r.y1 + 10 * sc, 13 * sc, "co", c[1], c[2], c[3]) end
 	end
 	glColor(1, 1, 1, 1)

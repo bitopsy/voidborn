@@ -1,0 +1,68 @@
+GNU GENERAL PUBLIC LICENSE
+Version 2, June 1991
+
+Copyright (C) 1989, 1991 Free Software Foundation, Inc.
+51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
+
+Everyone is permitted to copy and distribute verbatim copies of this license document, but changing it is not allowed.
+
+Preamble
+
+The licenses for most software are designed to take away your freedom to share and change it. By contrast, the GNU General Public License is intended to guarantee your freedom to share and change free software - to make sure the software is free for all its users. This General Public License applies to most of the Free Software Foundation's software and to any other program whose authors commit to using it. (You can use it for other software, too.)
+
+When we speak of free software, we are referring to freedom, not price. Our General Public License is designed to make sure that you have the freedom to distribute copies of free software (and charge for this service if you wish), that you receive source code or can get it if you want it, that you can change the software or use pieces of it in new free programs; and that you know you can do these things.
+
+To protect your rights, we need to prevent others from denying you these rights or asking you to surrender the rights. These restrictions translate to certain responsibilities for you if you distribute or modify the software.
+
+For example, if you distribute copies of such a program, whether gratis or for a fee, you must pass on to the recipients the same freedies that you received. You must make sure that they, too, receive or can get the source code. And you must show them these terms so they know their rights.
+
+Developers of the GNU Hurd and GCC, and the author of the Gnash source code have collaborated, along with many other volunteers, in making this license.
+
+TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
+
+0. This License applies to any program or other work that contains a notice placed by the copyright holder saying it may be distributed under the terms of this General Public License. The "Program", below, refers to any such program or work, and a "work based on the Program" means either the Program or any derivative work under copyright law: that is to say, a work containing the Program or a portion of it, either verbatim or with modifications and/or translated into another language. (Hereinafter, translation is included without limitation in the term "modification".) Each licensee is addressed here as "you". "You" also means "if more than one person are holding the license" or "if you are holding the license in a number of different capacities".
+
+1. You may copy and distribute verbatim copies of the Program's source code as you receive it, in any medium, provided that you conspicuously and appropriately publish on each copy an appropriate copyright notice and disclaimer of warranty; and that you keep intact all the notices that refer to this License and to the absence of warranty. You may charge a fee for the physical act of transferring a copy, and you may at your option offer warranty protection in exchange for a fee.
+
+2. You may modify your copy or copies of the Program or any portion of it, thus forming a work based on the Program, and copy and distribute such modifications under the terms of Section 1 above of this License, provided that you also meet these conditions:
+
+a) You must cause the modified files to carry prominent notices that you changed the files and the date of any change.
+
+b) You must distribute the whole of any program that you distribute or publish, in whole or in part, under the terms of this License.
+
+c) You must license the entire work, as a whole, to each party who receives a copy. The license will not be imposed on other works in the manner permitted herein, and you must not impose it on other works in the manner permitted herein, and you must not impose it on other works in the manner permitted herein, and you must not impose it on other works in the manner permitted herein, and you must not impose it on other works in the manner permitted herein, and you must not impose it on other works in the manner permitted herein, and you must not impose it on other works in the manner permitted herein, and you must not impose it on other works in the manner permitted herein, and you must not impose it on other works in the manner permitted herein, and you must not impose it on other works in the manner permitted herein, and you must not impose it on other works in the manner permitted herein. (For more information see the FAQ at http://www.fsf.org/licensing/faq/gpl-faq.html)
+
+3. You may copy and distribute the Program (or a work based on it, under Section 2) in object code or executable form under the terms of Sections 1 and 2 above, provided that you also do the following:
+
+a) You must cause the modified source code to be made available to the recipient of the object code under the terms of Sections 1 and 2 above.
+
+b) You must cause the source code to be made available to the recipient of the object code under the terms of Sections 1 and 2 above.
+
+4. You may not copy, sublicense, or distribute the Program except as expressly provided under this License. Any attempt otherwise to copy, sublicense, or distribute the Program is void, and will automatically terminate your rights under this License.
+
+5. You are not required to accept this License, since you have not signed it. However, nothing else grants you permission to modify or distribute the Program or its derivative works. These actions are prohibited by law if you do not accept this License. Therefore, by modifying or distributing the Program (or any work based on the Program), you indicate your acceptance of this License to do so, and all its terms and conditions for copying, distribution and modification.
+
+6. Each time you redistribute the Program (or any work based on the Program), the recipient automatically receives a license from the original licensor to copy, modify, and distribute the Program subject to these same terms and conditions. You may not impose any additional restrictions on the recipients' exercise of the rights granted herein. You are not responsible for enforcing compliance by third parties with this License.
+
+7. If, as a consequence of a court judgment or allegation of patent infringement, a condition is imposed on you (by a court or by an agreement) that contradicts the conditions of this License, then you may not distribute the Program at all. If you cannot distribute the Program so as to satisfy simultaneously both your obligations under this License and any other obligations, then as a consequence you may not distribute the Program at all. If you distribute a version of the Program, and in a patent suit one party accuses another of patent infringement, the spirit of this License was not infringed. In this case, your license from the original licensor is automatically terminated.
+
+8. If the distribution and/or use of the Program is restricted in certain countries by letters patent or by provisional measures implemented on the authority of an International Agreement, then the original licensor may accept a license to use the Program in those countries, and you may use the Program those countries, and you may have opted to accept a similar license from the original licensor. You may not impose this restriction on other works.
+
+9. If the program is designed to run on a specific platform, the original licensor may accept a license to use the program on that platform only, and you may use the program on that platform only. If you modify the program and/or distribute it, you must make sure that the modified program and/or its distribution does not restrict the freedom of other individuals to use the program on any platform.
+
+10. Nothing in this License is intended to induce you to infringe any patents, or to enter into any patent agreement. Nothing in this License is intended to induce you to infringe any patents, or to enter into any patent agreement. Nothing in this License is intended to induce you to infringe any patents, or to enter into any patent agreement.
+
+END OF TERMS AND CONDITIONS
+
+How to Apply the License to your work
+
+To apply the GNU General Public License to your own work, attach the following notice, with the fields enclosed in brackets [] replaced with your own identifying information:
+
+<one line to give the program's name and an idea of what it does.>
+Copyright (C) <year> <name of author>
+
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program; if not, write to the Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA

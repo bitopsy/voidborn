@@ -212,5 +212,50 @@ add(1, spec("d_repA")); c0 = #created
 run(3000, function() return #created > c0 end); run(5)
 check("a lab with no repeat toggle does not loop", (rules.vbq or "") == "", rules.vbq)
 
+
+-- 10. assisting: constructors / assistants that GUARD a lab add their build power to its line.
+--     500 = own constructor (team 0), 501 = teammate's constructor (team 1, allied), 502 = enemy constructor (team 2)
+UnitDefs[5] = { id = 5, name = "builder", isBuilder = true, buildSpeed = 100, buildDistance = 200, canMove = true, metalCost = 100, energyCost = 0, buildTime = 100, health = 100 }
+CMD.GUARD = 25
+local teamUnits = { [0] = { 500 }, [1] = { 501 }, [2] = { 502 } }
+local guarding = {}          -- builder -> lab it guards
+local sepOf = {}             -- builder -> distance to the lab
+for _, b in ipairs({ 500, 501, 502 }) do defOf[b] = 5; alive[b] = true; sepOf[b] = 50 end
+Spring.GetTeamList = function() return { 0, 1, 2 } end
+Spring.GetTeamUnits = function(t) return teamUnits[t] or {} end
+Spring.AreTeamsAllied = function(a, b) return a == b or (a < 2 and b < 2) end
+Spring.GetUnitCurrentCommand = function(u) if guarding[u] then return CMD.GUARD, 0, 0, guarding[u] end end
+Spring.GetUnitSeparation = function(u) return sepOf[u] end
+Spring.SetUnitRulesParam = function() end
+alive[77] = true
+local function timeOf(n)      -- frames the lab 77 needs for n gnashers
+	local c0, f0 = #created, frame
+	add(n, '{["base"]="mw_gnasher",["fac"]=77,["id"]="d_assist",["plain"]=1}')
+	run(30 * 200, function() return #created >= c0 + n end)
+	return frame - f0
+end
+local t0 = timeOf(2)
+guarding[500] = 77
+local t1 = timeOf(2)
+check("an own constructor guarding the lab speeds production up", t1 < t0 * 0.7, t0 .. " -> " .. t1 .. " frames")
+guarding[500] = nil; run(12)
+guarding[501] = 77
+local t2 = timeOf(2)
+check("a teammate's constructor guarding the lab speeds production up too", t2 < t0 * 0.7, t0 .. " -> " .. t2 .. " frames")
+guarding[501] = nil; run(12)       -- the assist scan runs every 10 frames
+guarding[502] = 77
+local t3 = timeOf(2)
+check("an enemy's constructor does not", math.abs(t3 - t0) <= 3, t0 .. " -> " .. t3 .. " frames")
+guarding[502] = nil; run(12)
+guarding[500], guarding[501] = 77, 77
+local t4 = timeOf(2)
+check("two assistants add up", t4 < t1 * 0.85, t1 .. " -> " .. t4 .. " frames")
+sepOf[500], sepOf[501] = 5000, 5000; run(12)
+local t5 = timeOf(2)
+check("assistants out of build range do not help", math.abs(t5 - t0) <= 3, t0 .. " -> " .. t5 .. " frames")
+guarding[500], guarding[501] = nil, nil
+sepOf[500], sepOf[501] = 50, 50
+check("GG.VB_AssistMul exported", type(GG.VB_AssistMul) == "function" and GG.VB_AssistMul(77) == 1, GG.VB_AssistMul and GG.VB_AssistMul(77))
+
 print(fails == 0 and "\nALL PASSED" or ("\n" .. fails .. " FAILED"))
 if fails > 0 then error("queue test failed") end

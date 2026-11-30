@@ -454,7 +454,104 @@ function gadget:RecvLuaMsg(msg, playerID)
 	return true
 end
 
+
+--------------------------------------------------------------------------------
+-- builders that GUARD a factory add their build power to its line (like assisting in the engine)
+--   speed multiplier of a line = 1 + (sum of buildSpeed of the guarding builders in range) / (buildSpeed of the factory)
+--   The price is paid per frame in proportion, so a faster line costs the same per unit, just sooner.
+--   The guarding builders get the unit rules param "vb_assist" = factory id while the line really builds (for the beam of vb_buildfx).
+--------------------------------------------------------------------------------
+local ASSIST_EVERY = 10                 -- frames between two scans
+local assistMul = {}                    -- lab unitID -> multiplier
+local lineBuilding = {}                -- lab unitID -> last frame its line (or upgrade) really made progress
+local assistBy = {}                     -- builder unitID -> lab it is assisting (for clearing the rules param)
+local assisterDef = {}                  -- unitDefID -> true when units of that def can assist a lab
+
+local function CanAssist(defID)
+	local v = assisterDef[defID]
+	if v == nil then
+		local ud = UnitDefs[defID]
+		v = (ud and ud.isBuilder and (ud.buildSpeed or 0) > 0 and not ud.isFactory and not (ud.customParams and IsLab(defID))) and true or false
+		assisterDef[defID] = v
+	end
+	return v
+end
+
+-- The teams to scan: all teams of the game (a teammate who never queued anything can still assist), or just the
+-- teams that have a queue when the engine call is not there.
+local function ScanTeams()
+	if Spring.GetTeamList then
+		local l = Spring.GetTeamList()
+		if l then return l end
+	end
+	local l = {}
+	for teamID in pairs(queues) do l[#l + 1] = teamID end
+	return l
+end
+
+-- do two teams belong to the same ally team?  (a team is always allied with itself)
+local function SameAlly(teamA, teamB)
+	if teamA == teamB then return true end
+	if Spring.AreTeamsAllied then return Spring.AreTeamsAllied(teamA, teamB) and true or false end
+	if Spring.GetTeamInfo then
+		local a = select(6, Spring.GetTeamInfo(teamA, false))
+		local b = select(6, Spring.GetTeamInfo(teamB, false))
+		return a ~= nil and a == b
+	end
+	return false
+end
+
+-- Every constructor / assistant / commander of the ALLY TEAM (the player's own and the teammates') that guards a lab of
+-- that ally team and stands within build range adds its build power to the lab.
+local function ScanAssist(frame)
+	local sums, newBy = {}, {}
+	local GUARD = CMD.GUARD
+	if not GUARD or not Spring.GetTeamUnits or not Spring.GetUnitCurrentCommand or not Spring.GetUnitSeparation then
+		assistMul = {}; return                    -- the engine calls for assisting are not there: no assist
+	end
+	for _, teamID in ipairs(ScanTeams()) do
+		for _, uid in ipairs(Spring.GetTeamUnits(teamID) or {}) do
+			local defID = Spring.GetUnitDefID(uid)
+			if defID and CanAssist(defID) then
+				local cmd, _, _, p1 = Spring.GetUnitCurrentCommand(uid)
+				if cmd == GUARD and p1 and Spring.ValidUnitID(p1) then
+					local fac = p1
+					local facTeam = Spring.GetUnitTeam(fac)
+					if facTeam and SameAlly(teamID, facTeam) and IsLab(Spring.GetUnitDefID(fac)) then
+						local ud = UnitDefs[defID]
+						local sep = Spring.GetUnitSeparation(uid, fac, true)
+						local range = (ud.buildDistance or 128) + (Spring.GetUnitRadius(fac) or 40) + 30
+						if sep and sep <= range then
+							sums[fac] = (sums[fac] or 0) + ud.buildSpeed
+							newBy[uid] = fac
+						end
+					end
+				end
+			end
+		end
+	end
+	assistMul = {}
+	for fac, bs in pairs(sums) do
+		local fud = UnitDefs[Spring.GetUnitDefID(fac)]
+		local base = (fud and (fud.buildSpeed or 0) > 0) and fud.buildSpeed or (Cost and Cost.BUILD_POWER) or 100
+		assistMul[fac] = 1 + bs / base
+	end
+	for uid in pairs(assistBy) do
+		if not newBy[uid] and Spring.ValidUnitID(uid) then Spring.SetUnitRulesParam(uid, "vb_assist", 0, { allied = true }) end
+	end
+	for uid, fac in pairs(newBy) do
+		local active = (lineBuilding[fac] or -999) >= frame - 20
+		if Spring.ValidUnitID(uid) then Spring.SetUnitRulesParam(uid, "vb_assist", active and fac or 0, { allied = true }) end
+	end
+	assistBy = newBy
+end
+
+-- shared with the other gadgets (the tier-2 upgrade of a lab is sped up by its assistants as well)
+GG.VB_AssistMul = function(fac) return assistMul[fac] or 1 end
+GG.VB_LabWorking = function(fac, frame) lineBuilding[fac] = frame end
+
 function gadget:GameFrame(frame)
+	if frame % ASSIST_EVERY == 0 then ScanAssist(frame) end
 	for teamID, q in pairs(queues) do
 		-- on every line (a factory, or the team line of forge designs) the first entry that is not on hold is built
 		local active, any = {}, nil
@@ -471,12 +568,14 @@ function gadget:GameFrame(frame)
 				any = true
 			else
 				local pr = e.price
-				local dp = math.min(1 / (pr.build * FPS), 1 - e.prog)
+				local mul = (tonumber(e.line) and assistMul[tonumber(e.line)]) or 1
+				local dp = math.min(mul / (pr.build * FPS), 1 - e.prog)
 				local m, en = pr.metal * dp, pr.energy * dp
 				if Pay(teamID, m, en) then
 					e.prog = e.prog + dp
 					e.spentM, e.spentE = e.spentM + m, e.spentE + en
 					e.lastOk = frame
+					if tonumber(e.line) and e.line ~= 0 then lineBuilding[e.line] = frame end
 					if e.state ~= "b" then e.state = "b"; dirty[teamID] = true end
 					if e.prog >= 0.9999 then Finish(teamID, e, frame) end
 				elseif frame - e.lastOk > 20 and e.state ~= "s" then

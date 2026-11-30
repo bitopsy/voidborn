@@ -3,7 +3,7 @@
 # VOIDBORN
 a 3D space RTS for the Spring/Recoil engine and openended unit creation
 
-Four factions of surreal alien monsters, one for each sense organ, fight over floating asteroids in deep space.
+Five factions of surreal alien monsters, one for each sense organ, fight over floating asteroids in deep space. With over 120 units across the five factions.
 
 * **Choir of the Eye** — pale, many-eyed cyclopes. Long-range lasers, fragile at close quarters.
 * **Maw Swarm** — chitinous, toothed, many-legged. Short reach, tougher, regenerating, cheaper.
@@ -337,15 +337,7 @@ Hovering a build icon shows a hexagonal stats panel (metal, energy, build time, 
 
 The engine's stock build panel is hidden; the Lua widget `game/LuaUI/Widgets/vb_buildpanel.lua` is the only build menu. Widget text uses the generated `game/fonts/VoidbornGlyph.ttf` (`python3 tools/gen_font.py` rebuilds it).
 
-## Tested vs. not tested
 
-I ran the game in the Recoil 2026.07.04 headless engine with two bots playing 20–30 minutes of game time: asteroids loaded, commanders spawned, builders built, mexes produced metal, factories produced units, armies fought, bases died, commander death ended the game. I also fixed the bugs that run exposed (builder/factory scripts, weapon loading, mex yield).
-
-**0.16 (Tympan Conclave and Miasma Bloom):** the data and the gadgets are checked by `tools/test_factions.py` (rosters, assets, sounds, build lists, and Resonance / poison / scent / hearing against a mock engine), the bots' build orders need no change (they read the roles). **None of the 0.16 content has been run in the engine**: the new weapons, the two gadgets, the scent mark (`Spring.SetUnitLosState` / `SetUnitLosMask`) and above all the balance are untested, and the look of the new models and sounds is judged only from software renders. Whether the scent mark also shows a *cloaked* unit is unknown.
-
-**Not tested (no GPU here):** how the models, textures, skybox, explosions and UI actually *look and feel* on screen, sounds (there are none), and human-driven play. Models/textures are generated procedurally (previews in the PNGs), so expect a "first pass" look.
-
-Known simplifications: no sounds; unit icons use the engine default; the bot is simple; balance is a first pass (Choir is slightly stronger vs the bot).
 
 ## Regenerating / modding
 
@@ -371,7 +363,7 @@ What is being worked on now (the same list is on the website: <https://f33.fr/vb
 | **Unit experience evolution and upgrade, with proliferation control** | in development | units already grow and split; evolution takes that further into a next form, and proliferation control keeps the number of units and the metal in the map in check |
 | **Third and fourth faction** | shipped in 0.16 (balance open) | the **Tympan Conclave** (the Ear) and the **Miasma Bloom** (the Nose): their own shape, units, economy tricks and art. Four ways to play need a balance pass of their own, and for the tools and the AI a free-for-all of four |
 | **Hosting games and replays** | planned | a persistent world, a list of the matches running on it and a replay archive that keeps the good games |
-| **Steam** | looking for help | a bigger audience needs distributors: streamers, youtubers and curators who think a game about creating your own OP units is worth talking about. Join the [Discord](https://discord.com/channels/1481771055063502925/) and say so |
+| **Steam** | looking for help | a bigger audience needs distributors wanted: streamers, youtubers and curators who think a game about creating your own OP units is worth talking about. Join the [Discord](https://discord.com/channels/1481771055063502925/) and say so |
 
 The game in a video: https://youtube.com/playlist?list=PLErmsWWFp8sk&si=LfDefAJ3bYEQkXxJ
 

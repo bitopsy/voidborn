@@ -292,12 +292,14 @@ function gadget:GameFrame(frame)
 			upg[unitID] = nil; dirty[st.team] = true
 		else
 			local rule = st.rule
-			local dp = math.min(1 / (rule.seconds * FPS), 1 - st.prog)
+			local mul = GG.VB_AssistMul and GG.VB_AssistMul(unitID) or 1      -- guarding constructors / assistants speed the upgrade up
+			local dp = math.min(mul / (rule.seconds * FPS), 1 - st.prog)
 			local m, e = rule.metal * dp, rule.energy * dp
 			if Pay(st.team, m, e) then
 				st.prog = st.prog + dp
 				st.spentM, st.spentE = st.spentM + m, st.spentE + e
 				st.lastOk = frame
+				if GG.VB_LabWorking then GG.VB_LabWorking(unitID, frame) end
 				if st.stalled then st.stalled = false; dirty[st.team] = true; SetLabel(unitID, st) end
 				if st.prog >= 0.9999 then
 					Complete(unitID)

@@ -21,6 +21,10 @@ end
   Keys:  Esc close   F11 game window fullscreen / windowed   Space pause (replays)   1-9 tabs   left / right step through time   Home start   End back to live   wheel zoom the time axis
   Commands:  /vbdash [open|close|hud|screen <fullscreen|windowed|borderless>|speed <0.1-12|pause>|tab <name>|scale <n>]
 
+  MENU BAR (top centre): STATS, SHARE, SETTINGS, KEYS, TUTORIAL, ABOUT, RESIGN.  TUTORIAL starts the guided tutorial
+  (LuaUI/Widgets/vb_tutorial.lua, also /vbtutorial) and stops it when it is running; it is lit while the tutorial runs.
+  The bar publishes its lower edge as WG.VBMenuBarBottom so the tutorial panel can sit below it.
+
   FRONT tab: where each side's army stands on the map: territory, the frontline, who is stronger at the front, and the
   territory over time. ELO~ (HUD, scoreboard, team cards): a performance rating estimated from the match so far.
   SPEED (replays and single player): buttons at the top right of the timeline, 0.5x to 12x, and /vbdash speed <n>.
@@ -1509,7 +1513,7 @@ local function TabKeys(x1, y1, x2, y2, ctx)
 	local rows = {
 		{ "Ctrl+D", "detonate the selected units" }, { "Tab", "select your commander" }, { "Ctrl+Shift+D", "statistics dashboard" }, { "Esc, 1-9", "close, switch page" }, { "F11", "game window: fullscreen / windowed" }, { "Space", "pause (replays, single player)" },
 		{ "Left / Right", "step through time" }, { "Home / End", "start / back to live" }, { "Mouse wheel", "zoom the time axis" },
-		{ "Enter", "start (before the game)" }, { "/vbsettings", "unit growth and splitting" }, { "/vbforge", "unit forge" },
+		{ "Enter", "start (before the game)" }, { "/vbsettings", "unit growth and splitting" }, { "/vbforge", "unit forge" }, { "/vbtutorial", "guided tutorial (also TUTORIAL in the top bar)" },
 		{ "/vbstats", "census of the selection" }, { "/vbqueue", "show / hide the queue monitor (Alt+Q)" }, { "/vbranges", "sensor ranges" },
 		{ "/vbsound", "on | off | vol 0-100" }, { "/vbkeys", "list the keys in the chat" }, { "/vbdash", "this dashboard" },
 	}
@@ -1553,11 +1557,12 @@ local counts = { 0, 0, 0, 0 }
 local menuRect = nil
 local function DrawMenu(ctx)
 	menuRect = nil
+	WG.VBMenuBarBottom = nil                    -- (set again below while the bar is drawn)
 	if not st.menu then return end
 	local sc0 = sc
 	local function sc(v) return sc0(v) * 1.5 end   -- the top menu bar only: 1.8x
 	local h = sc(24)
-	local items = { { "STATS", "overview" }, { "SHARE", "share" }, { "SETTINGS", "settings" }, { "KEYS", "keys" }, { "ABOUT", "about" }, { "RESIGN", "resign" } }
+	local items = { { "STATS", "overview" }, { "SHARE", "share" }, { "SETTINGS", "settings" }, { "KEYS", "keys" }, { "TUTORIAL", "tutorial" }, { "ABOUT", "about" }, { "RESIGN", "resign" } }
 	local info = string.format("%d PLAYERS", counts[1]) .. (counts[1] ~= counts[4] and string.format("  -  %d ALIVE", counts[4]) or "")
 	local w = sc(14) * 2
 	for _, it in ipairs(items) do w = w + D.W(it[1], sc(10)) + sc(24) + sc(3) end
@@ -1567,6 +1572,7 @@ local function DrawMenu(ctx)
 	local y2 = vsy
 	local y1 = y2 - h
 	menuRect = { x1, y1, x1 + w, y2 }
+	WG.VBMenuBarBottom = y1                     -- the tutorial panel sits below the bar
 	D.Rect(x1, y1, x1 + w, y2, C.bg, 0.88)
 	D.Frame(x1, y1, x1 + w, y2, C.line, 1)
 	D.Rect(x1, y1, x1 + w, y1 + 1, C.accent, 0.5)
@@ -1579,6 +1585,11 @@ local function DrawMenu(ctx)
 		local tip
 		if it[1] == "STATS" then
 			tip = "Statistics dashboard (Ctrl+Shift+D)"
+		elseif it[1] == "TUTORIAL" then
+			local T = WG.VBTutorial
+			tip = not T and "The tutorial widget (vb_tutorial.lua) is not running"
+				or T.IsActive() and "Stop the tutorial (/vbtutorial off)"
+				or "Start the guided tutorial: metal, energy, factory, units, mushrooms, Tier 2 (/vbtutorial)"
 		elseif it[1] == "RESIGN" then
 			tip = (st.resignArmed and os.clock() - st.resignArmed < 4) and "Click again to resign now" or "Resign from the match (asks for a second click)"
 		else
@@ -1598,11 +1609,19 @@ local function DrawMenu(ctx)
 					Spring.Echo("[VB] Click RESIGN again within 4 seconds to resign")
 				end
 			end
+		elseif it[1] == "TUTORIAL" then
+			click = function()
+				local T = WG.VBTutorial
+				Snd("ui_click")
+				if T and T.Toggle then T.Toggle()
+				else Spring.Echo("[VB] The tutorial widget (LuaUI/Widgets/vb_tutorial.lua) is not loaded - try /vbtutorial") end
+			end
 		else
 			click = function() Open(it[2]) end
 		end
+		local tutOn = it[1] == "TUTORIAL" and WG.VBTutorial and WG.VBTutorial.IsActive and WG.VBTutorial.IsActive() or false
 		local armed = it[1] == "RESIGN" and st.resignArmed and os.clock() - st.resignArmed < 4
-		D.Button(x, y1 + sc(3), x + bw, y2 - sc(3), armed and "SURE?" or it[1], { size = sc(10), click = click, tip = tip, active = armed and true or false, color = armed and C.bad or nil })
+		D.Button(x, y1 + sc(3), x + bw, y2 - sc(3), armed and "SURE?" or it[1], { size = sc(10), click = click, tip = tip, active = (armed or tutOn) and true or false, color = armed and C.bad or nil })
 		x = x + bw + sc(3)
 	end
 	local rank
@@ -2203,6 +2222,7 @@ function widget:DrawScreen()
 	eloNow = EloOf(ctx)
 	if st.open then
 		hudRect, menuRect = nil, nil
+		WG.VBMenuBarBottom = nil
 		DrawDashboard(ctx)
 	else
 		panelRect = nil

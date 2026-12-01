@@ -1176,7 +1176,7 @@ local function AdoptTeams()
 			local luaAI = try(Spring.GetTeamLuaAI, t)
 			local players = try(Spring.GetPlayerList, t) or {}
 			-- an AI team either carries a LuaAI name or has no player at all
-			if (luaAI and luaAI ~= ''  and ai:find("mistral") ) or #players == 0 then
+			if (luaAI and luaAI ~= '' and luaAI:find("mistral") ) or #players == 0 then
 				bots[t] = NewBotState(t)
 				spEcho('[mistral] v' .. VERSION .. ' adopting team ' .. t
 					.. ' (' .. #bots[t].enemies .. ' enemies)')

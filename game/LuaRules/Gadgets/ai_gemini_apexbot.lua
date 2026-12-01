@@ -837,7 +837,7 @@ function gadget:GameStart()
 	ScanMetalSpots()
 	for _, teamID in ipairs(Spring.GetTeamList()) do
 		local ai = Spring.GetTeamLuaAI(teamID)
-		if ai and ai ~= "" and ai:find("ApexBot") then
+		if ai and ai ~= "" and ai:find("gemini") then
 			local _, _, _, _, _, allyTeam = Spring.GetTeamInfo(teamID, false)
 			local sx, _, sz = Spring.GetTeamStartPosition(teamID)
 			local fac0 = nil
@@ -859,7 +859,7 @@ function gadget:GameStart()
 				enemyCenterZ = MAP_Z - (sz or (MAP_Z * 0.5)),
 				skill        = tonumber(Spring.GetModOptions().bot_skill) or 3,
 			}
-			Spring.Echo("[ApexBot] controlling team " .. teamID .. " (skill " .. bots[teamID].skill .. ")")
+			Spring.Echo("[gemini] controlling team " .. teamID .. " (skill " .. bots[teamID].skill .. ")")
 		end
 	end
 end

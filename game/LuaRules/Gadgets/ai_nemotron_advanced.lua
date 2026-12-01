@@ -1,7 +1,7 @@
 --[[
-advanced_ai.lua - advanced single-file Voidborn skirmish bot (synced gadget)
-Places itself via LuaAI=advanced_ai in a start script, or is detected by
-checking Spring.GetTeamLuaAI() for "advanced_ai".
+nemotron.lua - advanced single-file Voidborn skirmish bot (synced gadget)
+Places itself via LuaAI=nemotron in a start script, or is detected by
+checking Spring.GetTeamLuaAI() for "nemotron".
 Features:
   * full macro: eco (mex/solar/heart/radar/store), factory + T2 upgrade
   * army composition with ranged vs melee role logic
@@ -15,7 +15,7 @@ function gadget:GetInfo()
 	return {
 		name      = "nemotron",
 		desc      = "Advanced Voidborn skirmish AI: macro economy/tech, army waves, kiting, focus-fire, scouting",
-		author    = "advanced_ai",
+		author    = "nemotron",
 		date      = "2026",
 		license   = "GPL",
 		layer     = 2,
@@ -54,7 +54,7 @@ local floor, random, sqrt, min, max, abs, pi =
     math.floor, math.random, math.sqrt, math.min, math.max, math.abs, math.pi
 
 local MO = Spring.GetModOptions() or {}
-local DEBUG = (MO.advanced_ai_debug == "1")
+local DEBUG = (MO.nemotron_debug == "1")
 local BOT_SKILL = tonumber(MO.bot_skill) or 2 -- 1 easy, 2 normal, 3 hard
 
 -- ---------------------------------------------------------------------------
@@ -134,7 +134,7 @@ function gadget:GameStart()
     ScanSpots()
     for _, teamID in ipairs(spGetTeamList()) do
         local ai = spGetTeamLuaAI(teamID) or ""
-        if ai:find("advanced_ai") then
+        if ai:find("nemotron") then
             local _, _, dead, _, _, allyTeam = spGetTeamInfo(teamID, false)
             if not dead then
                 local sx, _, sz = spGetTeamStartPosition(teamID)

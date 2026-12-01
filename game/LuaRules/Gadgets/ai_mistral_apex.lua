@@ -689,7 +689,7 @@ local function TechTick(bs, n)
 		if upDef and QueueLength(fac) == 0 then
 			spGiveOrderToUnit(fac, -upDef, {}, OPTS)
 			bs.upgrading = true
-			spEcho('[VB-APEX] team ' .. bs.teamID .. ': upgrading factory to T2')
+			spEcho('[mistral] team ' .. bs.teamID .. ': upgrading factory to T2')
 			return
 		end
 	end
@@ -943,7 +943,7 @@ local function StrategyTick(bs, n)
 			bs.attacking = true
 			bs.attackTarget = PickAttackTarget(bs)
 			SendSquad(bs, bs.squads.main, bs.attackTarget.x, bs.attackTarget.z, true)
-			spEcho('[VB-APEX] team ' .. bs.teamID .. ': attacking, army value ' .. floor(mainPower))
+			spEcho('[mistral] team ' .. bs.teamID .. ': attacking, army value ' .. floor(mainPower))
 		end
 	else
 		-- keep the push going; retarget when the area is cleared
@@ -1103,7 +1103,7 @@ function gadget:UnitFinished(unitID, unitDefID, unitTeam)
 		if t2FacDef and unitDefID == t2FacDef then
 			bs.t2Ready = true
 			bs.upgrading = false
-			spEcho('[VB-APEX] team ' .. bs.teamID .. ': T2 factory online')
+			spEcho('[mistral] team ' .. bs.teamID .. ': T2 factory online')
 		end
 	elseif role == 'builder' then
 		bs.builders[unitID] = true
@@ -1143,7 +1143,7 @@ function gadget:UnitDestroyed(unitID, unitDefID, unitTeam)
 		bs.idleSince[unitID] = nil
 		if role == 'commander' then
 			bs.commander = nil
-			spEcho('[VB-APEX] team ' .. bs.teamID .. ': commander lost, going all-in')
+			spEcho('[mistral] team ' .. bs.teamID .. ': commander lost, going all-in')
 		elseif bs.factories[unitID] then
 			bs.factories[unitID] = nil
 			bs.facCount = max(0, bs.facCount - 1)
@@ -1176,9 +1176,9 @@ local function AdoptTeams()
 			local luaAI = try(Spring.GetTeamLuaAI, t)
 			local players = try(Spring.GetPlayerList, t) or {}
 			-- an AI team either carries a LuaAI name or has no player at all
-			if (luaAI and luaAI ~= '') or #players == 0 then
+			if (luaAI and luaAI ~= ''  and ai:find("mistral") ) or #players == 0 then
 				bots[t] = NewBotState(t)
-				spEcho('[VB-APEX] v' .. VERSION .. ' adopting team ' .. t
+				spEcho('[mistral] v' .. VERSION .. ' adopting team ' .. t
 					.. ' (' .. #bots[t].enemies .. ' enemies)')
 			end
 		end
@@ -1235,7 +1235,7 @@ function gadget:Initialize()
 	local mo = try(Spring.GetModOptions) or {}
 	SKILL = tonumber(mo.bot_skill) or SKILL
 	if SKILL < 1 then SKILL = 1 elseif SKILL > 3 then SKILL = 3 end
-	spEcho('[VB-APEX] v' .. VERSION .. ' loaded, bot_skill = ' .. SKILL)
+	spEcho('[mistral] v' .. VERSION .. ' loaded, bot_skill = ' .. SKILL)
 end
 
 

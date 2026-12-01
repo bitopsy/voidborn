@@ -1402,7 +1402,7 @@ end
 --------------------------------------------------------------------------------
 -- SET-UP
 --------------------------------------------------------------------------------
-local function Isclaude(teamID)
+local function IsClaude(teamID)
 	local ai = Spring.GetTeamLuaAI(teamID)
 	if ai and ai ~= "" and ai:find("claude") then return true end
 	if MO.om_teams then
@@ -1422,7 +1422,7 @@ local function InitBots()
 	started = true
 	ScanSpots()
 	for _, teamID in ipairs(Spring.GetTeamList()) do
-		if teamID ~= gaia and Isclaude(teamID) then
+		if teamID ~= gaia and IsClaude(teamID) then
 			local _, _, _, _, _, ally = Spring.GetTeamInfo(teamID, false)
 			local sx, _, sz = Spring.GetTeamStartPosition(teamID)
 			local fac0, ux, uz

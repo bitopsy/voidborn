@@ -135,7 +135,7 @@ local function Done(u)
 end
 
 local function Debug(bot, msg)
-	if DEBUG then Spring.Echo("[Overmind] t" .. bot.team .. " " .. msg) end
+	if DEBUG then Spring.Echo("[ GLM Overmind] t" .. bot.team .. " " .. msg) end
 end
 
 -- tiny JSON writer (numbers, booleans, strings, nested tables) for the stats line
@@ -238,7 +238,7 @@ local CORE_KINDS = { "fac", "mex", "solar", "con", "raider", "assault" }
 
 local function IsOvermindTeam(teamID)
 	local ai = Spring.GetTeamLuaAI(teamID)
-	if ai and ai ~= "" and ai:find("Overmind") then return true end
+	if ai and ai ~= "" and ai:find("glm") then return true end
 	if MO.ov_teams then
 		for id in tostring(MO.ov_teams):gmatch("%d+") do
 			if tonumber(id) == teamID then return true end
@@ -282,20 +282,20 @@ function gadget:GameStart()
 			local fac0 = nil
 			for _, u in ipairs(Spring.GetTeamUnits(teamID)) do fac0 = facOf[Spring.GetUnitDefID(u)] or fac0 end
 			if not fac0 or not defs[fac0] then
-				Spring.Echo("[Overmind] team " .. teamID .. " has no usable faction (no unit with customParams.faction); disabled")
+				Spring.Echo("[GLM Overmind] team " .. teamID .. " has no usable faction (no unit with customParams.faction); disabled")
 			else
 				local missing = {}
 				for _, k in ipairs(CORE_KINDS) do
 					if not defs[fac0][k] then missing[#missing + 1] = k end
 				end
 				if #missing > 0 then
-					Spring.Echo("[Overmind] team " .. teamID .. " (" .. tostring(fac0) .. ") is missing core kinds: "
+					Spring.Echo("[GLM Overmind] team " .. teamID .. " (" .. tostring(fac0) .. ") is missing core kinds: "
 						.. table.concat(missing, ",") .. " - check units/*.lua for parse errors in infolog; bot disabled for this team")
 				else
 					local bot = NewBot(teamID, allyTeam, sx or mapX / 2, sz or mapZ / 2)
 					bot.fac = fac0
 					bots[teamID] = bot
-					Spring.Echo(string.format("[Overmind] controlling team %d (faction %s, skill %d)", teamID, tostring(fac0), SKILL))
+					Spring.Echo(string.format("[GLM Overmind] controlling team %d (faction %s, skill %d)", teamID, tostring(fac0), SKILL))
 				end
 			end
 		end
@@ -353,7 +353,7 @@ function ScanSpots()
 			end
 		end
 	end
-	Spring.Echo("[Overmind] found " .. #spots .. " metal spots")
+	Spring.Echo("[GLM Overmind] found " .. #spots .. " metal spots")
 end
 
 --------------------------------------------------------------------------------
@@ -596,7 +596,7 @@ local function MaybeUpgrade(bot, fac, f, res)
 	if key == "t3" and bot.wave.thr < PR.attack_value * 1.2 then return false end   -- keep pressure first
 	bot.upgradeTried[key] = f
 	spGiveOrder(fac, CMD_UPGRADE, {}, {})
-	Spring.Echo(string.format("[Overmind] team %d starts the tier %s factory upgrade (frame %d)", bot.team, key == "t2" and 2 or 3, f))
+	Spring.Echo(string.format("[GLM Overmind] team %d starts the tier %s factory upgrade (frame %d)", bot.team, key == "t2" and 2 or 3, f))
 	return true
 end
 
@@ -973,7 +973,7 @@ function ArmyThink(bot, f)
 					spGiveOrder(u, CMD.FIGHT, { target.x, 0, target.z }, {})
 				end
 			end
-			Spring.Echo(string.format("[Overmind] team %d wave %d: %d units push (value %d, threshold %d)",
+			Spring.Echo(string.format("[ GLM Overmind] team %d wave %d: %d units push (value %d, threshold %d)",
 				bot.team, w.n, #main + #artillery, mainValue, floor(w.thr)))
 		end
 	elseif #main > 0 and f - w.last > 300 and bot.wave.n > 0 then

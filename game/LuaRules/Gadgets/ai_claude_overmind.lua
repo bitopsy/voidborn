@@ -1,5 +1,5 @@
 --[[
-ai_overmind.lua  -  "Overmind": the advanced skirmish AI for Voidborn
+ai_overmind.lua  -  "claude": the advanced skirmish AI for Voidborn
 =====================================================================
 
 Drop-in gadget (LuaRules/Gadgets/ai_overmind.lua).  It works with every faction (Choir, Maw, Tympan,
@@ -8,7 +8,7 @@ customParams.kind exactly like VoidBot / Darwin / Learner / llmAI, and it reads 
 (hp, dps, range, speed, cost) from the unit and weapon defs.
 
 Switch it on with ONE of
-    start script   LuaAI=Overmind;          (needs an "Overmind" entry in the game's LuaAI.lua)
+    start script   LuaAI=claude;          (needs an "claude" entry in the game's LuaAI.lua)
     mod option     om_teams = 1,3           (comma separated team IDs; no LuaAI entry needed)
 It never touches a team that another bot controls.
 
@@ -81,7 +81,7 @@ end
 local SKILL_NEED = { [1] = 1.5, [2] = 1.0, [3] = 0.8 }      -- army value multiplier before attacking
 local SKILL_TECH = { [1] = 1.5, [2] = 1.0, [3] = 0.75 }     -- tech frame multiplier
 
-local function Log(msg) if DEBUG then Spring.Echo("[Overmind] " .. msg) end end
+local function Log(msg) if DEBUG then Spring.Echo("[claude] " .. msg) end end
 local errCount = 0
 local TESTING = rawget(_G, "OM_TEST")
 local function Safe(name, fn, ...)
@@ -89,7 +89,7 @@ local function Safe(name, fn, ...)
 	local ok, err = pcall(fn, ...)
 	if not ok then
 		errCount = errCount + 1
-		if errCount <= 12 or DEBUG then Spring.Echo("[Overmind] error in " .. name .. ": " .. tostring(err)) end
+		if errCount <= 12 or DEBUG then Spring.Echo("[claude] error in " .. name .. ": " .. tostring(err)) end
 	end
 	return ok
 end
@@ -192,7 +192,7 @@ local function Centroid(list)
 end
 
 --------------------------------------------------------------------------------
--- INTELLIGENCE: one memory per ally team, shared by every Overmind on it
+-- INTELLIGENCE: one memory per ally team, shared by every claude on it
 --------------------------------------------------------------------------------
 local intels = {}      -- allyTeam -> memory
 
@@ -372,7 +372,7 @@ local function ScanSpots()
 			end
 		end
 	end
-	Spring.Echo("[Overmind] found " .. #spots .. " metal spots")
+	Spring.Echo("[claude] found " .. #spots .. " metal spots")
 end
 
 -- who sits on which spot (own and allied mexes are exact; enemy mexes come from intel)
@@ -1402,9 +1402,9 @@ end
 --------------------------------------------------------------------------------
 -- SET-UP
 --------------------------------------------------------------------------------
-local function IsOvermind(teamID)
+local function Isclaude(teamID)
 	local ai = Spring.GetTeamLuaAI(teamID)
-	if ai and ai ~= "" and ai:find("Overmind") then return true end
+	if ai and ai ~= "" and ai:find("claude") then return true end
 	if MO.om_teams then
 		for id in tostring(MO.om_teams):gmatch("%d+") do
 			if tonumber(id) == teamID then return true end
@@ -1422,7 +1422,7 @@ local function InitBots()
 	started = true
 	ScanSpots()
 	for _, teamID in ipairs(Spring.GetTeamList()) do
-		if teamID ~= gaia and IsOvermind(teamID) then
+		if teamID ~= gaia and Isclaude(teamID) then
 			local _, _, _, _, _, ally = Spring.GetTeamInfo(teamID, false)
 			local sx, _, sz = Spring.GetTeamStartPosition(teamID)
 			local fac0, ux, uz
@@ -1439,7 +1439,7 @@ local function InitBots()
 			local missing = {}
 			for _, k in ipairs(REQUIRED) do if not (F and F[k]) then missing[#missing + 1] = k end end
 			if #missing > 0 or not sx then
-				Spring.Echo("[Overmind] team " .. teamID .. " (" .. tostring(fac0) .. ") is missing unit kinds: " .. table.concat(missing, ",") .. " - bot disabled for this team")
+				Spring.Echo("[claude] team " .. teamID .. " (" .. tostring(fac0) .. ") is missing unit kinds: " .. table.concat(missing, ",") .. " - bot disabled for this team")
 			else
 				local bot = NewBot(teamID, ally, sx, sz)
 				bot.fac, bot.F = fac0, F
@@ -1464,7 +1464,7 @@ local function InitBots()
 				bot.fx, bot.fz = sx + dx / len * 350, sz + dz / len * 350
 				bot.rush = bestd ~= nil and sqrt(bestd) < 2600 and G.aggression >= 1
 				bots[teamID] = bot
-				Spring.Echo(string.format("[Overmind] controlling team %.0f (%s, skill %.0f, %s%s)", teamID, tostring(fac0), bot.skill,
+				Spring.Echo(string.format("[claude] controlling team %.0f (%s, skill %.0f, %s%s)", teamID, tostring(fac0), bot.skill,
 					G.fair ~= 0 and "fair vision" or "full vision", bot.rush and ", early pressure" or ""))
 			end
 		end
@@ -1564,7 +1564,7 @@ function gadget:GameOver(winners)
 	for _, a in ipairs(winners or {}) do win[a] = true end
 	for teamID, bot in pairs(bots) do
 		local st = bot.st
-		Spring.Echo(string.format("[Overmind] team %.0f %s: killed %.0f lost %.0f waves %.0f (good %.0f bad %.0f) mex peak %.0f t2 %.0f t3 %.0f attackMul %.2f",
+		Spring.Echo(string.format("[claude] team %.0f %s: killed %.0f lost %.0f waves %.0f (good %.0f bad %.0f) mex peak %.0f t2 %.0f t3 %.0f attackMul %.2f",
 			teamID, win[bot.ally] and "WON" or "did not win", st.killed, st.lost, st.waves, st.good, st.bad, st.mexPeak, st.t2, st.t3, bot.attackMul))
 	end
 end

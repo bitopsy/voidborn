@@ -1,8 +1,8 @@
 --[[
-VoidMind - adaptive, faction-aware skirmish AI for Voidborn
+gpt - adaptive, faction-aware skirmish AI for Voidborn
 
 Install: copy to game/LuaRules/Gadgets/ai_voidmind.lua and add the LuaAI
-entry shown in README_VoidMind.md to game/LuaAI.lua. Select LuaAI=VoidMind
+entry shown in README_gpt.md to game/LuaAI.lua. Select LuaAI=gpt
 for a team (or set mod option voidmind_teams="1,3").
 
 Design goals:
@@ -105,7 +105,7 @@ local kindOf, factionOf = {}, {}
 local statsOf = {}              -- unitDefID -> derived combat / economy stats
 
 local function Log(bot, msg)
-	if DEBUG then Spring.Echo("[VoidMind] t" .. tostring(bot and bot.team or "?") .. " " .. msg) end
+	if DEBUG then Spring.Echo("[gpt] t" .. tostring(bot and bot.team or "?") .. " " .. msg) end
 end
 
 local function Dist2(ax, az, bx, bz)
@@ -167,7 +167,7 @@ end
 local function IsBotTeam(teamID)
 	if teamID == GAIA then return false end
 	local ai = Spring.GetTeamLuaAI and Spring.GetTeamLuaAI(teamID)
-	if ai and ai ~= "" and string.find(ai, "VoidMind", 1, true) then return true end
+	if ai and ai ~= "" and string.find(ai, "gpt", 1, true) then return true end
 	local teamOption = tostring(MO.voidmind_teams or "")
 	for id in teamOption:gmatch("%d+") do
 		if tonumber(id) == teamID then return true end
@@ -265,7 +265,7 @@ local function ScanMetalSpots()
 			end
 		end
 	end
-	Spring.Echo("[VoidMind] discovered " .. #spots .. " metal spots")
+	Spring.Echo("[gpt] discovered " .. #spots .. " metal spots")
 end
 
 local function GroundOK(x, z)
@@ -1499,7 +1499,7 @@ function gadget:GameOver(winners)
 	for _, allyTeam in ipairs(winners or {}) do won[allyTeam] = true end
 	for teamID, bot in pairs(bots) do
 		Spring.Echo(string.format(
-			"[VoidMind] result team=%d won=%d waves=%d good=%d bad=%d killed=%.0f lost=%.0f attackMul=%.2f",
+			"[gpt] result team=%d won=%d waves=%d good=%d bad=%d killed=%.0f lost=%.0f attackMul=%.2f",
 			teamID, won[bot.ally] and 1 or 0, bot.wave, bot.stats.goodWaves, bot.stats.badWaves,
 			bot.stats.killed, bot.stats.lost, bot.attackMul))
 	end

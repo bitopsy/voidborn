@@ -83,7 +83,7 @@ local SKILL_TECH = { [1] = 1.5, [2] = 1.0, [3] = 0.75 }     -- tech frame multip
 
 local function Log(msg) if DEBUG then Spring.Echo("[claude] " .. msg) end end
 local errCount = 0
-local TESTING = rawget(_G, "OM_TEST")
+local TESTING = false   -- rawget is not available in the LuaRules sandbox (the gadget failed to load because of it)
 local function Safe(name, fn, ...)
 	if TESTING then return true, fn(...) end
 	local ok, err = pcall(fn, ...)

@@ -162,7 +162,11 @@ local VETERAN_XP         = 0.10 -- units this close to splitting defend home
 local roleOf     = {}   -- defID -> role string
 local combatDef  = {}   -- defID -> { range, cost, t2 }
 local upgradeOpt = {}   -- factory defID -> T2-upgrade unitDefID
-local t2FacDef   = nil  -- defID of the T2 factory
+local t2FacDef   = nil  -- defID of the first T2 factory found
+local t2FacSet   = {}   -- defID -> true for every T2/T3 factory (fac2, fac3 ...)
+local defFaction = {}   -- defID -> customParams.faction
+local curFaction = nil  -- faction of the bot currently being processed (filters FindDefForRole)
+local CMD_UPGRADE = 34920   -- 'Upgrade T2/T3' button of gadgets/vb_factory_upgrade.lua
 
 local STRUCTURE_HINTS = {
 	'womb', 'hive', 'chamber', 'pit', 'iris', 'drill', 'bloom', 'pinna',
@@ -193,8 +197,11 @@ local function ClassifyDef(defID)
 	local cp = def.customParams
 	if cp and cp.kind then kind = tostring(cp.kind):lower() end
 
-	local isFac   = def.isFactory or kind == 'factory' or kind == 'fac2'
-	local isCmd   = def.isCommander or kind == 'commander'
+	if cp and cp.faction then defFaction[defID] = tostring(cp.faction) end
+
+	-- Voidborn kinds: fac/fac2/fac3, com, con/con2, solar, def1/def2 (the old names are kept as aliases)
+	local isFac   = def.isFactory or kind == 'factory' or kind:match('^fac%d*$') ~= nil
+	local isCmd   = def.isCommander or kind == 'commander' or kind == 'com'
 	local builder = def.isBuilder and not isFac
 	local canMove = def.canMove and not isFac
 	local wRange  = weaponRange(def)
@@ -204,17 +211,17 @@ local function ClassifyDef(defID)
 	if isCmd then role = 'commander'
 	elseif isFac then role = 'factory'
 	elseif kind == 'mex' or (def.extractRange and def.extractRange > 0) then role = 'mex'
-	elseif kind == 'builder' or (builder and canMove) then role = 'builder'
+	elseif kind == 'builder' or kind:match('^con%d*$') or (builder and canMove) then role = 'builder'
 	elseif kind == 'scout' then role = 'scout'
 	elseif kind == 'raider' or kind == 'raider2' then role = 'raider'
 	elseif kind == 'assault' or kind == 'assault2' then role = 'assault'
 	elseif kind == 'art' or kind == 'art2' then role = 'art'
 	elseif kind == 'support' or kind == 'support2' then role = 'support'
 	elseif kind == 'heavy' or kind == 'heavy2' then role = 'heavy'
-	elseif kind == 'energy' or kind == 'energy2' then role = 'energy'
+	elseif kind == 'energy' or kind == 'energy2' or kind:match('^solar%d*$') then role = 'energy'
 	elseif kind == 'storage' then role = 'storage'
 	elseif kind == 'radar' then role = 'radar'
-	elseif kind == 'def' or kind == 'def2' then role = 'def'
+	elseif kind == 'def' or kind:match('^def%d*$') then role = 'def'
 	else
 		-- heuristics for defs without a kind tag
 		local n = def.name:lower()
@@ -235,6 +242,11 @@ local function ClassifyDef(defID)
 	end
 
 	roleOf[defID] = role
+
+	if role == 'factory' and kind:match('^fac[2-9]') then
+		t2FacSet[defID] = true
+		t2FacDef = t2FacDef or defID
+	end
 
 	if role == 'factory' then
 		local opts = def.buildOptions
@@ -268,7 +280,7 @@ local COMBAT_ROLES = { raider = true, assault = true, art = true, heavy = true }
 local function IsT2(defID)
 	local cd = combatDef[defID]
 	if cd and cd.t2 then return true end
-	if t2FacDef and defID == t2FacDef then return true end
+	if t2FacSet[defID] or (t2FacDef and defID == t2FacDef) then return true end
 	return false
 end
 
@@ -276,7 +288,8 @@ end
 local function FindDefForRole(role, t2)
 	local best, bestCost
 	for defID = 1, #UnitDefs do
-		if roleOf[defID] == role and IsT2(defID) == (t2 == true) then
+		if roleOf[defID] == role and IsT2(defID) == (t2 == true)
+		   and (not curFaction or defFaction[defID] == curFaction) then
 			local c = UnitDefs[defID].metalCost or 0
 			if not bestCost or c < bestCost then best, bestCost = defID, c end
 		end
@@ -673,6 +686,17 @@ end
 --
 
 local function TechTick(bs, n)
+	-- keep factory defIDs current (an upgrade may morph the factory) and notice a finished T2 factory
+	for fac in pairs(bs.factories) do
+		local d = spGetUnitDefID(fac)
+		if d then
+			bs.factories[fac] = d
+			if t2FacSet[d] and not bs.t2Ready then
+				bs.t2Ready, bs.upgrading = true, false
+				spEcho('[mistral] team ' .. bs.teamID .. ': T2 factory online')
+			end
+		end
+	end
 	if not SKILLS[SKILL].t2 or bs.t2Ready or bs.upgrading then return end
 	if n < UPGRADE_TIME or bs.facCount == 0 then return end
 
@@ -686,11 +710,20 @@ local function TechTick(bs, n)
 	for fac, facDefID in pairs(bs.factories) do
 		local upDef = upgradeOpt[facDefID]
 		-- only launch on an empty queue so queued units do not delay it
-		if upDef and QueueLength(fac) == 0 then
-			spGiveOrderToUnit(fac, -upDef, {}, OPTS)
-			bs.upgrading = true
-			spEcho('[mistral] team ' .. bs.teamID .. ': upgrading factory to T2')
-			return
+		if QueueLength(fac) == 0 then
+			if upDef then
+				spGiveOrderToUnit(fac, -upDef, {}, OPTS)
+				bs.upgrading = true
+				spEcho('[mistral] team ' .. bs.teamID .. ': upgrading factory to T2')
+				return
+			elseif try(Spring.FindUnitCmdDesc, fac, CMD_UPGRADE) then
+				-- Voidborn upgrades through a command button, not a build option
+				spGiveOrderToUnit(fac, CMD_UPGRADE, {}, {})
+				bs.upgrading = true
+				bs.upgradeSent = n
+				spEcho('[mistral] team ' .. bs.teamID .. ': upgrading factory to T2 (button)')
+				return
+			end
 		end
 	end
 end
@@ -1087,6 +1120,7 @@ function gadget:UnitFinished(unitID, unitDefID, unitTeam)
 	if not bs then return end
 	local role = roleOf[unitDefID]
 	bs.units[unitID] = unitDefID
+	if not bs.faction and defFaction[unitDefID] then bs.faction = defFaction[unitDefID] end
 
 	if role == 'commander' then
 		bs.commander = unitID
@@ -1100,7 +1134,7 @@ function gadget:UnitFinished(unitID, unitDefID, unitTeam)
 	elseif role == 'factory' then
 		bs.factories[unitID] = unitDefID
 		bs.facCount = bs.facCount + 1
-		if t2FacDef and unitDefID == t2FacDef then
+		if t2FacSet[unitDefID] then
 			bs.t2Ready = true
 			bs.upgrading = false
 			spEcho('[mistral] team ' .. bs.teamID .. ': T2 factory online')
@@ -1171,15 +1205,37 @@ local teamsScanned = false
 
 local function AdoptTeams()
 	local gaia = try(Spring.GetGaiaTeamID)
+	local mo = try(Spring.GetModOptions) or {}
+	local forced = {}
+	for id in tostring(mo.mistral_teams or ''):gmatch('%d+') do forced[tonumber(id)] = true end
 	for _, t in ipairs(spGetTeamList() or {}) do
-		if t ~= gaia and t ~= 0 and not bots[t] then
+		if t ~= gaia and not bots[t] then
 			local luaAI = try(Spring.GetTeamLuaAI, t)
-			local players = try(Spring.GetPlayerList, t) or {}
-			-- an AI team either carries a LuaAI name or has no player at all
-			if (luaAI and luaAI ~= '' and luaAI:find("mistral") ) or #players == 0 then
+			-- only a team that names this AI (LuaAI=mistral) or is listed in the mistral_teams mod option;
+			-- never a team that belongs to another bot
+			if (luaAI and luaAI ~= '' and luaAI:lower():find('mistral', 1, true)) or forced[t] then
 				bots[t] = NewBotState(t)
+				for _, u in ipairs(spGetTeamUnits(t) or {}) do
+					local f = defFaction[spGetUnitDefID(u)]
+					if f then bots[t].faction = f break end
+				end
 				spEcho('[mistral] v' .. VERSION .. ' adopting team ' .. t
-					.. ' (' .. #bots[t].enemies .. ' enemies)')
+					.. ' (' .. #bots[t].enemies .. ' enemies, faction ' .. tostring(bots[t].faction) .. ')')
+				-- the units that already exist (the commander spawns at frame 0, before adoption at frame 4)
+				-- never produced a UnitFinished for this bot: replay it, otherwise base/commander stay nil
+				-- and the economy tick returns immediately forever
+				local replayed = 0
+				for _, u in ipairs(spGetTeamUnits(t) or {}) do
+					local d = spGetUnitDefID(u)
+					if d and not try(Spring.GetUnitIsBeingBuilt, u) then
+						local ok, err = pcall(gadget.UnitFinished, gadget, u, d, t)
+						if ok then replayed = replayed + 1
+						else spEcho('[mistral] replay error: ' .. tostring(err)) end
+					end
+				end
+				spEcho('[mistral] team ' .. t .. ': registered ' .. replayed .. ' existing units, commander='
+					.. tostring(bots[t].commander) .. ', base=' .. (bots[t].base
+					and (math.floor(bots[t].base.x) .. ',' .. math.floor(bots[t].base.z)) or 'nil'))
 			end
 		end
 	end
@@ -1195,6 +1251,7 @@ function gadget:GameFrame(n)
 
 	for teamID, bs in pairs(bots) do
 		local S = SKILLS[SKILL]
+		curFaction = bs.faction
 
 		if n >= bs.nextIntel then
 			bs.nextIntel = n + S.intelInterval

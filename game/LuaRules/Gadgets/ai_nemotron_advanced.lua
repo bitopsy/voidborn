@@ -50,8 +50,9 @@ local spGetAllUnits     = Spring.GetAllUnits
 local spGetGameFrame    = Spring.GetGameFrame
 local spEcho            = Spring.Echo
 
-local floor, random, sqrt, min, max, abs, pi =
-    math.floor, math.random, math.sqrt, math.min, math.max, math.abs, math.pi
+local floor, random, sqrt, min, max, abs, pi, cos, sin =
+    math.floor, math.random, math.sqrt, math.min, math.max, math.abs, math.pi, math.cos, math.sin
+local spGetGroundNormal = Spring.GetGroundNormal
 
 local MO = Spring.GetModOptions() or {}
 local DEBUG = (MO.nemotron_debug == "1")
@@ -87,8 +88,10 @@ local function Dist2(ax, az, bx, bz)
 end
 
 local function Idle(u)
-    local c = spGetUnitCommandCount(u)
-    return (c == 0)
+    local c
+    if spGetUnitCommandCount then c = spGetUnitCommandCount(u) else c = Spring.GetUnitCommands(u, 0) end
+    if type(c) == "table" then c = #c end
+    return (c or 0) == 0
 end
 
 local function Valid(u)
@@ -144,7 +147,7 @@ function gadget:GameStart()
                 end
                 local F = fac and defsByFaction[fac]
                 local missing = {}
-                if not (F and F.fac and F.mex and F.con) then
+                if fac and not (F and F.fac and F.mex and F.con) then
                     table.insert(missing, "fac/mex/con")
                 end
                 if #missing > 0 then
@@ -202,13 +205,14 @@ end
 -- BUILD PLACEMENT
 -- ---------------------------------------------------------------------------
 local function FindSpot(def, ox, oz, rmin, rmax, tries)
-    for i = 1, (tries or 30) do
+    if not def then return end
+    for i = 1, (tries or 40) do
         local a, r = random() * 2 * pi, rmin + random() * (rmax - rmin)
         local x, z = ox + cos(a) * r, oz + sin(a) * r
         if x > 80 and z > 80 and x < mapX - 80 and z < mapZ - 80 then
             local y = spGetGroundHeight(x, z)
-            local _, ny = spGetGroundNormal and spGetGroundNormal(x, z) or 0, 1
-            if y > 5 and spTestBuildOrder(def, x, y, z, 0) >= 2 then return x, y, z end
+            local _, ny = spGetGroundNormal(x, z)
+            if y > 5 and ny and ny > 0.93 and spTestBuildOrder(def, x, y, z, 0) >= 2 then return x, y, z end
         end
     end
 end
@@ -482,6 +486,8 @@ end
 -- ---------------------------------------------------------------------------
 -- SCOUTING
 -- ---------------------------------------------------------------------------
+local resAfford, ArmyUnits, ArmyCenter   -- forward declarations (defined below)
+
 local function ScoutThink(bot, f)
     local F = defsByFaction[bot.fac]
     local scoutDef = F.scout
@@ -536,7 +542,7 @@ local function ScoutThink(bot, f)
     end
 end
 
-local function resAfford(bot, def)
+function resAfford(bot, def)
     if not def then return false end
     local m, _, _, _ = spGetTeamResources(bot.team, "metal")
     local e, _, _, _ = spGetTeamResources(bot.team, "energy")
@@ -546,7 +552,7 @@ end
 -- ---------------------------------------------------------------------------
 -- ARMY COLLECTION & CENTER
 -- ---------------------------------------------------------------------------
-local function ArmyUnits(bot)
+function ArmyUnits(bot)
     local out = {}
     for _, u in ipairs(spGetTeamUnits(bot.team)) do
         local k = kindOf[spGetUnitDefID(u)]
@@ -556,7 +562,7 @@ local function ArmyUnits(bot)
     return out
 end
 
-local function ArmyCenter(army)
+function ArmyCenter(army)
     local sx, sz, n = 0, 0, 0
     for _, u in ipairs(army) do
         local x, z = GetUnitPos(u)
@@ -729,6 +735,17 @@ end
 function gadget:GameFrame(f)
     if f % 22 ~= 7 then return end -- ~3 times a second, spread load
     for teamID, bot in pairs(bots) do
+      if not bot.fac then
+        for _, u in ipairs(spGetTeamUnits(teamID)) do bot.fac = facOf[spGetUnitDefID(u)] or bot.fac end
+        local F0 = bot.fac and defsByFaction[bot.fac]
+        if bot.fac and not (F0 and F0.fac and F0.mex and F0.con) then
+            spEcho("[AdvancedAI] team " .. teamID .. " faction " .. bot.fac .. " missing fac/mex/con - disabled")
+            bots[teamID] = nil; bot = nil
+        elseif bot.fac then
+            spEcho("[AdvancedAI] controlling team " .. teamID .. " faction=" .. bot.fac)
+        end
+      end
+      if bot and bot.fac then
         local m, ms, _, mi = spGetTeamResources(teamID, "metal")
         local e, es, _, ei = spGetTeamResources(teamID, "energy")
         local res = { m = m, ms = ms, e = e, es = es, mi = mi, ei = ei }
@@ -737,7 +754,7 @@ function gadget:GameFrame(f)
             local k = kindOf[spGetUnitDefID(u)]
             local hp, _, _, _, build = spGetUnitHealth(u)
             local healthy = (hp and build and build >= 1) or false
-            if (k == "con") and Idle(u) and healthy then
+            if (k == "con" or k == "com") and Idle(u) and healthy then
                 conActing = true
                 BuilderThink(bot, u, f, res)
             elseif FAC_KINDS[k] and healthy then
@@ -776,6 +793,7 @@ function gadget:GameFrame(f)
             end
         end
         ArmyThink(bot, f)
+      end
     end
 end
 

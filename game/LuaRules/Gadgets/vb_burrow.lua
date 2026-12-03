@@ -30,9 +30,9 @@ local FPS = 30
 local MO = Spring.GetModOptions() or {}
 local ON = MO.vb_burrow ~= "0"
 local HEAR_ON = MO.hear_cloak ~= "0"
--- DEFAULT: towers stay UP and fire like any other defence.  The Burrow button (or the lobby option vb_burrow_default = burrow)
--- switches a tower to ambush mode, where it hides and rises when an enemy comes close.
-local DEFAULT_PIN = MO.vb_burrow_default ~= "burrow"
+-- DEFAULT: towers AMBUSH: they sink when finished and rise by themselves when an enemy comes close.  The "Stay up" button
+-- (or the lobby option vb_burrow_default = up) keeps a tower raised and firing like any other defence.
+local DEFAULT_PIN = MO.vb_burrow_default == "up"
 local CMD_BURROW = 35010
 local CLOAK_LEVEL = 3            -- free, and no decloaking by the engine (same as vb_cloak.lua)
 local CHECK = 6                  -- frames between scans (5 times a second)
@@ -130,7 +130,7 @@ function gadget:Initialize()
 	gaiaAlly = select(6, Spring.GetTeamInfo(Spring.GetGaiaTeamID()))
 	for defID, ud in pairs(UnitDefs) do
 		local cp = ud.customParams or {}
-		if cp.burrow == "1" and ud.name ~= "ha_vise" then   -- the Vise is always up now
+		if cp.burrow == "1" then
 			burrower[defID] = {
 				trigger = tonumber(cp.burrow_trigger) or 700,
 				hold = (tonumber(cp.burrow_hold) or 10) * FPS,

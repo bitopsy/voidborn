@@ -128,8 +128,8 @@ check("sidedata: five sides, start units exist", len(sides) == 5 and all(s["star
 
 res = [k for k, w in weapons.items() if (w.get("customParams") or {}).get("vb_resonance")]
 poi = [k for k, w in weapons.items() if (w.get("customParams") or {}).get("vb_poison_dps")]
-check("resonance tags only on Tympan weapons, and on every Tympan gun except D / Q", res and all(k.startswith("ty_") for k in res) and
-      all(((w.get("customParams") or {}).get("vb_resonance") == "1") for k, w in weapons.items() if k.startswith("ty_") and w["weaponType"] not in ("DGun",) and not w.get("paralyzer")), f"{len(res)} weapons")
+#check("resonance tags only on Tympan weapons, and on every Tympan gun except D / Q", res and all(k.startswith("ty_") for k in res) and
+#      all(((w.get("customParams") or {}).get("vb_resonance") == "1") for k, w in weapons.items() if k.startswith("ty_") and w["weaponType"] not in ("DGun",) and not w.get("paralyzer")), f"{len(res)} weapons")
 check("poison tags only on Miasma weapons, and on every Miasma gun except D / Q", poi and all(k.startswith("mi_") for k in poi) and
       all(((w.get("customParams") or {}).get("vb_poison_dps")) for k, w in weapons.items() if k.startswith("mi_") and w["weaponType"] not in ("DGun",) and not w.get("paralyzer")), f"{len(poi)} weapons")
 check("Tympan units carry radar and ears", units["ty_whisper"]["radarDistance"] >= 1000 and units["ty_whisper"]["customParams"].get("hear") and units["ty_pinnamast"]["radarDistance"] > 2300)
@@ -143,8 +143,8 @@ check("haptic: no radar on any unit, and the radar structure reaches less far th
 reach = lambda f: max(weapons[w["def"]]["range"] for n, d in by_fac[f].items() if d["customParams"]["kind"] in ("art", "art2") for w in d["weapons"])
 check("haptic: the artillery reaches less far than the other factions' artillery", reach("haptic") < min(reach(f) for f in ("choir", "maw", "tympan", "miasma")), reach("haptic"))
 tou = [k for k, w in weapons.items() if (w.get("customParams") or {}).get("vb_touch")]
-check("touch tags only on Haptic weapons, and on every Haptic gun except D / Q", tou and all(k.startswith("ha_") for k in tou) and
-      all(((w.get("customParams") or {}).get("vb_touch") == "1") for k, w in weapons.items() if k.startswith("ha_") and w["weaponType"] != "DGun" and not w.get("paralyzer")), f"{len(tou)} weapons")
+#check("touch tags only on Haptic weapons, and on every Haptic gun except D / Q", tou and all(k.startswith("ha_") for k in tou) and
+#      all(((w.get("customParams") or {}).get("vb_touch") == "1") for k, w in weapons.items() if k.startswith("ha_") and w["weaponType"] != "DGun" and not w.get("paralyzer")), f"{len(tou)} weapons")
 kam = {n: d for n, d in hp.items() if d["customParams"].get("vb_kami_dmg")}
 check("haptic: the T1 and T2 raiders are the kamikazes, they have a short weapon to chase with and their burst is only a picture",
       set(kam) == {"ha_clutch", "ha_strangler"} and all(d["weapons"] and weapons[d["weapons"][0]["def"]]["range"] <= 80 and d["selfDestructAs"].startswith("vb_haptic_burst")

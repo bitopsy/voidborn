@@ -16,6 +16,9 @@ local RADAR_COLOUR  = { 0.15, 1.00, 0.35 }
 local JAMMER_COLOUR = { 1.00, 0.12, 0.10 }
 local HOVER         = 3        -- elmos above the ground
 local MOVE_REBUILD  = 48       -- rebuild a mobile unit's mesh after it moved this far (capped to 10% of the radius, see Update)
+local FADE_IN_SEL    = 0.7   -- seconds for the selected effects to fade IN when you select a sensor
+local FADE_OUT_SEL   = 1.2   -- seconds for them to fade back out to the soft unselected look
+local FADE_POWER     = 0.5   -- seconds for the whole overlay to fade when the sensor goes on / off
 local MAX_REBUILDS  = 1        -- mesh rebuilds per Update frame (keeps frame time flat)
 
 -- ---------------------------------------------------------------------------------------------
@@ -39,7 +42,7 @@ local enabled = true
 local time    = 0
 local zones   = {}            -- key -> zone  (key = unitID*2 + (jammer and 1 or 0))
 local selSet  = {}            -- unitID -> true
-local shader, uCenter, uRadius, uTime, uSel, uKind, uCol
+local shader, uCenter, uRadius, uTime, uSel, uKind, uCol, uPow, uST
 local checkTimer = 0
 
 -- ---------------------------------------------------------------------------------------------
@@ -59,6 +62,8 @@ local fsSrc = [[
 	uniform float time;
 	uniform float sel;     // 0 = not selected, 1 = selected (smoothly animated)
 	uniform float kind;    // 0 = radar, 1 = jammer
+	uniform float pw;      // 0 = sensor off (nothing drawn), 1 = working; fades between
+	uniform float stime;   // seconds since the zone was selected (rings start at the centre when you select it)
 	varying vec3 wp;
 
 	const float PI = 3.14159265;
@@ -132,7 +137,7 @@ local fsSrc = [[
 		float rings = 0.0;
 		float rspd  = 0.16 + 0.10 * kind;
 		for (int k = 0; k < 4; k++) {
-			float p = fract(time * rspd + float(k) * 0.25);
+			float p = fract(stime * rspd + float(k) * 0.25);
 			rings += band(d0, p, 0.010 + 0.012 * p) * pow(1.0 - p, 0.7);
 		}
 
@@ -175,7 +180,7 @@ local fsSrc = [[
 		            + dot(edge + bleed, vec3(0.33)) * 0.50
 		            + rim * 0.5;
 
-		gl_FragColor = vec4(rgb, clamp(alpha, 0.0, 1.0));   // premultiplied
+		gl_FragColor = vec4(rgb * pw, clamp(alpha, 0.0, 1.0) * pw);   // premultiplied, faded by the power state
 	}
 ]]
 
@@ -191,12 +196,31 @@ local function DefRadar(ud)  return (ud and (ud.radarRadius  or ud.radarDistance
 local function DefJammer(ud) return (ud and (ud.jammerRadius or ud.radarDistanceJam)) or 0 end
 
 -- returns which zone kinds ("radar"/"jammer") a unit def should get
+-- only dedicated sensor STRUCTURES get the overlay. Mobile units (the commander, scouts, support bots ...) carry a
+-- small built-in radar, but they are not radar/jammer buildings and must not get the sweep/rain/ring animation.
+local function IsSensorStructure(ud)
+	if not ud then return false end
+	local cp = ud.customParams
+	if cp and cp.iscommander == "true" then return false end
+	if ud.canMove then return false end
+	return ud.isBuilding or KindOf(ud) == "radar" or KindOf(ud) == "jammer"
+end
+
 local function ZoneKinds(ud)
 	if not ud then return false, false end
+	if not IsSensorStructure(ud) then return false, false end
 	local k = KindOf(ud)
 	local isRadar  = (k == "radar")  or DefRadar(ud)  > 0
 	local isJammer = (k == "jammer") or DefJammer(ud) > 0
 	return isRadar, isJammer
+end
+
+-- is the sensor working right now?  The sensor power gadget publishes vb_sensor_on (0 = switched off or out of energy);
+-- the live sensor radius is 0 in both cases too, so either one says "off".
+local function IsWorking(unitID, liveRadius)
+	if liveRadius <= 0 then return false end
+	local rp = Spring.GetUnitRulesParam(unitID, "vb_sensor_on")
+	return rp == nil or rp ~= 0
 end
 
 local function Radius(unitID, ud, jam)
@@ -282,10 +306,17 @@ local function AddZone(unitID, ud, jam)
 		unitID = unitID, jam = jam, ud = ud,
 		col = jam and JAMMER_COLOUR or RADAR_COLOUR,
 		x = x, y = y, z = zz,
-		radius = Radius(unitID, ud, jam),
-		sel = 0, dirty = true,
+		radius = 0,
+		sel = 0, selLin = 0, selStart = 0,
+		pow = 0, on = false,
+		dirty = true,
 		mobile = not ud.isBuilding,
 	}
+	local z = zones[key]
+	local live = Radius(unitID, ud, jam)
+	z.on = IsWorking(unitID, live)
+	-- keep the last working radius for the mesh even while switched off (so it can fade out and back in)
+	z.radius = live > 0 and live or (jam and DefJammer(ud) or DefRadar(ud))
 end
 
 local function Consider(unitID, unitDefID)
@@ -344,6 +375,8 @@ function widget:Initialize()
 	uSel    = gl.GetUniformLocation(shader, "sel")
 	uKind   = gl.GetUniformLocation(shader, "kind")
 	uCol    = gl.GetUniformLocation(shader, "col")
+	uPow    = gl.GetUniformLocation(shader, "pw")
+	uST     = gl.GetUniformLocation(shader, "stime")
 
 	widgetHandler:AddAction("vbszones", function()
 		enabled = not enabled
@@ -371,10 +404,17 @@ function widget:Update(dt)
 	local sel = spGetSelectedUnits()
 	for i = 1, #sel do selSet[sel[i]] = true end
 
-	local k = min(1, dt * 6)
 	for _, z in pairs(zones) do
-		local target = selSet[z.unitID] and 1 or 0
-		z.sel = z.sel + (target - z.sel) * k
+		-- selection: linear ramp, eased in the draw call -> the selected effects fade in on select, fade out on deselect
+		if selSet[z.unitID] and z.on then
+			if z.selLin <= 0.001 then z.selStart = time end      -- sonar rings restart from the centre
+			z.selLin = min(1, z.selLin + dt / FADE_IN_SEL)
+		else
+			z.selLin = max(0, z.selLin - dt / FADE_OUT_SEL)
+		end
+		z.sel = z.selLin * z.selLin * (3 - 2 * z.selLin)
+		-- power: whole overlay fades in / out when the sensor is switched on / off or runs out of energy
+		if z.on then z.pow = min(1, z.pow + dt / FADE_POWER) else z.pow = max(0, z.pow - dt / FADE_POWER) end
 		if z.mobile then
 			local x, y, zz = spGetUnitPosition(z.unitID)
 			if x then z.x, z.y, z.z = x, y, zz end
@@ -383,7 +423,7 @@ function widget:Update(dt)
 
 	-- periodic check: moved units / upgraded radii -> flag mesh for rebuild
 	checkTimer = checkTimer + dt
-	if checkTimer > 0.25 then
+	if checkTimer > 0.1 then
 		checkTimer = 0
 		for key, z in pairs(zones) do
 			local x, y, zz = spGetUnitPosition(z.unitID)
@@ -392,6 +432,8 @@ function widget:Update(dt)
 			else
 				z.x, z.y, z.z = x, y, zz
 				local r = Radius(z.unitID, z.ud, z.jam)
+				z.on = IsWorking(z.unitID, r)
+				if r <= 0 then r = z.meshR or z.radius end            -- off: keep the old radius, only fade
 				if math.abs(r - (z.meshR or 0)) > 1 then
 					z.radius = r
 					z.dirty = true
@@ -429,10 +471,12 @@ function widget:DrawWorld()
 	gl.Uniform(uTime, time)
 
 	for _, z in pairs(zones) do
-		if z.list and z.radius > 1 and spIsSphereInView(z.x, z.y, z.z, z.radius * 1.12) then
+		if z.pow > 0.003 and z.list and z.radius > 1 and spIsSphereInView(z.x, z.y, z.z, z.radius * 1.12) then
 			gl.Uniform(uCenter, z.x, z.y, z.z)
 			gl.Uniform(uRadius, z.radius)
 			gl.Uniform(uSel,    z.sel)
+			gl.Uniform(uPow,    z.pow * z.pow * (3 - 2 * z.pow))
+			gl.Uniform(uST,     time - z.selStart)
 			gl.Uniform(uKind,   z.jam and 1 or 0)
 			gl.Uniform(uCol,    z.col[1], z.col[2], z.col[3])
 			gl.CallList(z.list)

@@ -36,8 +36,9 @@ local function Report(teamID)
 			nJam = nJam + 1
 			local jx, _, jz = Spring.GetUnitPosition(j)
 			local active = Spring.GetUnitIsActive(j)
-			local msg = string.format("jammer %s #%d: def radius %d, live radius %d, active=%s, building=%s",
-				ud.name, j, defJr, jr, tostring(active), tostring(Spring.GetUnitIsBeingBuilt(j)))
+			local msg = string.format("jammer %s #%d: def radius %d, live radius %d, active=%s, building=%s, powered=%s, starved=%s",
+				ud.name, j, defJr, jr, tostring(active), tostring(Spring.GetUnitIsBeingBuilt(j)),
+				tostring(Spring.GetUnitRulesParam(j, "vb_sensor_on")), tostring(GG.VBSensorPower and GG.VBSensorPower.Starved(j)))
 			if jr <= 0 then
 				msg = msg .. "  -> NOT JAMMING (live radius 0: switched off, unfinished or out of energy)"
 				Say(teamID, msg)

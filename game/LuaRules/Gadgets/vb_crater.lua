@@ -29,7 +29,7 @@ local RIM_WIDTH       = 1.45    -- the rim ends at crater radius * this
 local PER_FRAME       = 1       -- craters dug per game frame
 local MAX_QUEUE       = 40      -- when more are waiting, the oldest are dropped
 local DEATH_WEAPONS   = { "vb_med", "vb_big" }
-local DEBUG           = true    -- prints what the gadget does to the console / infolog; set false once it works
+local DEBUG           = false    -- prints what the gadget does to the console / infolog; set false once it works
 local function Dbg(...) if DEBUG then Spring.Echo("[vb_crater] " .. string.format(...)) end end
 
 local SQ = Game.squareSize or 8

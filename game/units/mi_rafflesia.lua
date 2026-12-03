@@ -12,7 +12,7 @@ return {
 		buildTime = 82800,
 		sightDistance = 860,
 		category = "VOIDBORN",
-		iconType = "vb_heavy",
+		iconType = "vb_heavy3",
 		capturable = false,
 		autoHeal = 16,
 		idleAutoHeal = 32,

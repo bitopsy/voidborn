@@ -61,9 +61,9 @@ if gadgetHandler:IsSyncedCode() then
 		local role
 		if cp.iscommander == "true" or kind == "com" then role = "com"
 		elseif ud.isFactory or kind == "fac" then role = "fac"
-		elseif kind == "con" then role = "builder"
+		elseif kind == "con" or kind == "con2" then role = "builder"
 		elseif mobile then role = "army"
-		elseif armed or kind == "def1" or kind == "def2" then role = "def"
+		elseif armed or kind == "def1" or kind == "def2" or kind == "def3" then role = "def"
 		else role = "eco" end
 		roleOf[defID] = role
 		kindOf[defID] = kind
@@ -151,7 +151,7 @@ if gadgetHandler:IsSyncedCode() then
 			seenFactory[unitTeam] = true; Event(frame, unitTeam, "factory", unitDefID)
 		elseif heavyOf[unitDefID] and not seenHeavy[unitTeam] then
 			seenHeavy[unitTeam] = true; Event(frame, unitTeam, "heavy", unitDefID)
-		elseif kindOf[unitDefID] == "def2" then
+		elseif kindOf[unitDefID] == "def2" or kindOf[unitDefID] == "def3" then
 			t.def2 = (t.def2 or 0) + 1
 			if t.def2 == 1 then Event(frame, unitTeam, "tower", unitDefID) end
 		end

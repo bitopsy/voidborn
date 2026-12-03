@@ -55,7 +55,7 @@ return {
 		buildDistance = 100,
 		canAssist = false,
 		canReclaim = false,
-		buildOptions = { "ch_seer", "ch_gazer", "ch_lashling", "ch_hoplite", "ch_basilisk", "ch_weeper", "ch_colossus", "ch_saccade", "ch_sclera", "ch_lance", "ch_lachryma", "ch_panopticon" },
+		buildOptions = { "ch_seer", "ch_gazer", "ch_lashling", "ch_hoplite", "ch_basilisk", "ch_weeper", "ch_colossus", "ch_saccade", "ch_sclera", "ch_lance", "ch_lachryma", "ch_panopticon", "ch_lens" },
 		yardMap = "oooooooooooooooooooooooooooooooooooo",
 		onoffable = true,
 		activateWhenBuilt = true,

@@ -50,7 +50,7 @@ return {
 		buildDistance = 100,
 		canAssist = false,
 		canReclaim = false,
-		buildOptions = { "ha_palp", "ha_whisker", "ha_clutch", "ha_fist", "ha_reacher", "ha_caress", "ha_polydactyl", "ha_strangler", "ha_gauntlet", "ha_lasso", "ha_kneader", "ha_hecaton", "ha_atlas" },
+		buildOptions = { "ha_palp", "ha_whisker", "ha_clutch", "ha_fist", "ha_reacher", "ha_caress", "ha_polydactyl", "ha_strangler", "ha_gauntlet", "ha_lasso", "ha_kneader", "ha_hecaton", "ha_thumb", "ha_atlas" },
 		yardMap = "oooooooooooooooooooooooooooooooooooo",
 		onoffable = true,
 		activateWhenBuilt = true,

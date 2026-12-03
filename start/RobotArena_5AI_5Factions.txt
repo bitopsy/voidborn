@@ -1,0 +1,117 @@
+[GAME]
+{
+	GameType=Voidborn 0.29;
+	MapName=Robot Arena FFA;
+	IsHost=1;
+	HostIP=127.0.0.1;
+	HostPort=8452;
+	MyPlayerName=Spectator;
+	StartPosType=0;
+	NumPlayers=1;
+	NumUsers=1;
+	NumTeams=5;
+	NumAllyTeams=5;
+	[MODOPTIONS]
+	{
+		commander_ends=1;
+		startmetal=1000;
+		startenergy=1000;
+		bot_skill=2;
+	}
+	[PLAYER0]
+	{
+		Name=Spectator;
+		Spectator=1;
+		Team=0;
+	}
+	[TEAM0]
+	{
+		TeamLeader=0;
+		AllyTeam=0;
+		Side=Maw;
+		RGBColor=1.0 0.15 0.15;
+		StartPosX=2560;
+		StartPosZ=810;
+		LuaAI=gemini;
+	}
+	[TEAM1]
+	{
+		TeamLeader=0;
+		AllyTeam=1;
+		Side=Choir;
+		RGBColor=0.25 0.9 0.4;
+		StartPosX=4224;
+		StartPosZ=2019;
+		LuaAI=claude;
+	}
+	[TEAM2]
+	{
+		TeamLeader=0;
+		AllyTeam=2;
+		Side=Haptic;
+		RGBColor=1.0 0.85 0.25;
+		StartPosX=3589;
+		StartPosZ=3976;
+		LuaAI=gpt;
+	}
+	[TEAM3]
+	{
+		TeamLeader=0;
+		AllyTeam=3;
+		Side=Tympan;
+		RGBColor=1.0 0.5 0.1;
+		StartPosX=1531;
+		StartPosZ=3976;
+		LuaAI=glm;
+	}
+	[TEAM4]
+	{
+		TeamLeader=0;
+		AllyTeam=4;
+		Side=Miasma;
+		RGBColor=0.7 0.3 1.0;
+		StartPosX=896;
+		StartPosZ=2019;
+		LuaAI=mistral;
+	}
+	[AI0]
+	{
+		Name=gemini ai;
+		ShortName=gemini;
+		Team=0;
+		Host=0;
+	}
+	[AI1]
+	{
+		Name=claude ai;
+		ShortName=claude;
+		Team=1;
+		Host=0;
+	}
+	[AI2]
+	{
+		Name=gpt ai;
+		ShortName=gpt;
+		Team=2;
+		Host=0;
+	}
+	[AI3]
+	{
+		Name=glm ai;
+		ShortName=glm;
+		Team=3;
+		Host=0;
+	}
+	[AI4]
+	{
+		Name=mistral ai;
+		ShortName=mistral;
+		Team=4;
+		Host=0;
+	}
+	[ALLYTEAM0] { NumAllies=0; }
+	[ALLYTEAM1] { NumAllies=0; }
+	[ALLYTEAM2] { NumAllies=0; }
+	[ALLYTEAM3] { NumAllies=0; }
+	[ALLYTEAM4] { NumAllies=0; }
+}

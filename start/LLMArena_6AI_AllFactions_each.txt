@@ -1,0 +1,545 @@
+[GAME]
+{
+	GameType=Voidborn 0.29;
+	MapName=LLM Arena;
+	IsHost=1;
+	HostIP=127.0.0.1;
+	HostPort=8452;
+	MyPlayerName=Spectator;
+	StartPosType=0;
+	NumPlayers=1;
+	NumUsers=1;
+	NumTeams=30;
+	NumAllyTeams=6;
+	[MODOPTIONS]
+	{
+		commander_ends=1;
+		startmetal=1000;
+		startenergy=1000;
+		bot_skill=2;
+		mush_enabled=0;
+		split_xp=0.35;
+	}
+	[PLAYER0]
+	{
+		Name=Spectator;
+		Spectator=1;
+		Team=0;
+	}
+	[TEAM0]
+	{
+		TeamLeader=0;
+		AllyTeam=0;
+		Side=Maw;
+		RGBColor=1.00 0.00 0.00;
+		StartPosX=3072;
+		StartPosZ=1172;
+		LuaAI=claude;
+	}
+	[TEAM1]
+	{
+		TeamLeader=0;
+		AllyTeam=1;
+		Side=Maw;
+		RGBColor=0.00 1.00 0.88;
+		StartPosX=4717;
+		StartPosZ=2122;
+		LuaAI=gemini;
+	}
+	[TEAM2]
+	{
+		TeamLeader=0;
+		AllyTeam=2;
+		Side=Maw;
+		RGBColor=1.00 0.72 0.00;
+		StartPosX=4717;
+		StartPosZ=4022;
+		LuaAI=gpt;
+	}
+	[TEAM3]
+	{
+		TeamLeader=0;
+		AllyTeam=3;
+		Side=Maw;
+		RGBColor=0.50 1.00 0.00;
+		StartPosX=3072;
+		StartPosZ=4972;
+		LuaAI=nemotron;
+	}
+	[TEAM4]
+	{
+		TeamLeader=0;
+		AllyTeam=4;
+		Side=Maw;
+		RGBColor=1.00 0.42 0.00;
+		StartPosX=1427;
+		StartPosZ=4022;
+		LuaAI=glm;
+	}
+	[TEAM5]
+	{
+		TeamLeader=0;
+		AllyTeam=5;
+		Side=Maw;
+		RGBColor=0.50 0.00 1.00;
+		StartPosX=1427;
+		StartPosZ=2122;
+		LuaAI=mistral;
+	}
+	[TEAM6]
+	{
+		TeamLeader=0;
+		AllyTeam=0;
+		Side=Choir;
+		RGBColor=1.00 0.20 0.32;
+		StartPosX=3256;
+		StartPosZ=1356;
+		LuaAI=claude;
+	}
+	[TEAM7]
+	{
+		TeamLeader=0;
+		AllyTeam=1;
+		Side=Choir;
+		RGBColor=0.20 1.00 0.78;
+		StartPosX=4901;
+		StartPosZ=2306;
+		LuaAI=gemini;
+	}
+	[TEAM8]
+	{
+		TeamLeader=0;
+		AllyTeam=2;
+		Side=Choir;
+		RGBColor=1.00 0.66 0.20;
+		StartPosX=4901;
+		StartPosZ=4206;
+		LuaAI=gpt;
+	}
+	[TEAM9]
+	{
+		TeamLeader=0;
+		AllyTeam=3;
+		Side=Choir;
+		RGBColor=0.72 1.00 0.20;
+		StartPosX=3256;
+		StartPosZ=5156;
+		LuaAI=nemotron;
+	}
+	[TEAM10]
+	{
+		TeamLeader=0;
+		AllyTeam=4;
+		Side=Choir;
+		RGBColor=1.00 0.42 0.20;
+		StartPosX=1611;
+		StartPosZ=4206;
+		LuaAI=glm;
+	}
+	[TEAM11]
+	{
+		TeamLeader=0;
+		AllyTeam=5;
+		Side=Choir;
+		RGBColor=0.48 0.20 1.00;
+		StartPosX=1611;
+		StartPosZ=2306;
+		LuaAI=mistral;
+	}
+	[TEAM12]
+	{
+		TeamLeader=0;
+		AllyTeam=0;
+		Side=Haptic;
+		RGBColor=0.70 0.11 0.00;
+		StartPosX=2888;
+		StartPosZ=1356;
+		LuaAI=claude;
+	}
+	[TEAM13]
+	{
+		TeamLeader=0;
+		AllyTeam=1;
+		Side=Haptic;
+		RGBColor=0.00 0.68 0.70;
+		StartPosX=4533;
+		StartPosZ=2306;
+		LuaAI=gemini;
+	}
+	[TEAM14]
+	{
+		TeamLeader=0;
+		AllyTeam=2;
+		Side=Haptic;
+		RGBColor=0.70 0.61 0.00;
+		StartPosX=4533;
+		StartPosZ=4206;
+		LuaAI=gpt;
+	}
+	[TEAM15]
+	{
+		TeamLeader=0;
+		AllyTeam=3;
+		Side=Haptic;
+		RGBColor=0.24 0.70 0.00;
+		StartPosX=2888;
+		StartPosZ=5156;
+		LuaAI=nemotron;
+	}
+	[TEAM16]
+	{
+		TeamLeader=0;
+		AllyTeam=4;
+		Side=Haptic;
+		RGBColor=0.70 0.40 0.00;
+		StartPosX=1243;
+		StartPosZ=4206;
+		LuaAI=glm;
+	}
+	[TEAM17]
+	{
+		TeamLeader=0;
+		AllyTeam=5;
+		Side=Haptic;
+		RGBColor=0.46 0.00 0.70;
+		StartPosX=1243;
+		StartPosZ=2306;
+		LuaAI=mistral;
+	}
+	[TEAM18]
+	{
+		TeamLeader=0;
+		AllyTeam=0;
+		Side=Tympan;
+		RGBColor=1.00 0.50 0.54;
+		StartPosX=2888;
+		StartPosZ=988;
+		LuaAI=claude;
+	}
+	[TEAM19]
+	{
+		TeamLeader=0;
+		AllyTeam=1;
+		Side=Tympan;
+		RGBColor=0.50 1.00 0.90;
+		StartPosX=4533;
+		StartPosZ=1938;
+		LuaAI=gemini;
+	}
+	[TEAM20]
+	{
+		TeamLeader=0;
+		AllyTeam=2;
+		Side=Tympan;
+		RGBColor=1.00 0.82 0.50;
+		StartPosX=4533;
+		StartPosZ=3838;
+		LuaAI=gpt;
+	}
+	[TEAM21]
+	{
+		TeamLeader=0;
+		AllyTeam=3;
+		Side=Tympan;
+		RGBColor=0.79 1.00 0.50;
+		StartPosX=2888;
+		StartPosZ=4788;
+		LuaAI=nemotron;
+	}
+	[TEAM22]
+	{
+		TeamLeader=0;
+		AllyTeam=4;
+		Side=Tympan;
+		RGBColor=1.00 0.67 0.50;
+		StartPosX=1243;
+		StartPosZ=3838;
+		LuaAI=glm;
+	}
+	[TEAM23]
+	{
+		TeamLeader=0;
+		AllyTeam=5;
+		Side=Tympan;
+		RGBColor=0.71 0.50 1.00;
+		StartPosX=1243;
+		StartPosZ=1938;
+		LuaAI=mistral;
+	}
+	[TEAM24]
+	{
+		TeamLeader=0;
+		AllyTeam=0;
+		Side=Miasma;
+		RGBColor=0.50 0.08 0.05;
+		StartPosX=3256;
+		StartPosZ=988;
+		LuaAI=claude;
+	}
+	[TEAM25]
+	{
+		TeamLeader=0;
+		AllyTeam=1;
+		Side=Miasma;
+		RGBColor=0.05 0.50 0.48;
+		StartPosX=4901;
+		StartPosZ=1938;
+		LuaAI=gemini;
+	}
+	[TEAM26]
+	{
+		TeamLeader=0;
+		AllyTeam=2;
+		Side=Miasma;
+		RGBColor=0.50 0.41 0.05;
+		StartPosX=4901;
+		StartPosZ=3838;
+		LuaAI=gpt;
+	}
+	[TEAM27]
+	{
+		TeamLeader=0;
+		AllyTeam=3;
+		Side=Miasma;
+		RGBColor=0.24 0.50 0.05;
+		StartPosX=3256;
+		StartPosZ=4788;
+		LuaAI=nemotron;
+	}
+	[TEAM28]
+	{
+		TeamLeader=0;
+		AllyTeam=4;
+		Side=Miasma;
+		RGBColor=0.50 0.27 0.05;
+		StartPosX=1611;
+		StartPosZ=3838;
+		LuaAI=glm;
+	}
+	[TEAM29]
+	{
+		TeamLeader=0;
+		AllyTeam=5;
+		Side=Miasma;
+		RGBColor=0.31 0.05 0.50;
+		StartPosX=1611;
+		StartPosZ=1938;
+		LuaAI=mistral;
+	}
+	[AI0]
+	{
+		Name=claude maw ai;
+		ShortName=claude;
+		Team=0;
+		Host=0;
+	}
+	[AI1]
+	{
+		Name=gemini maw ai;
+		ShortName=gemini;
+		Team=1;
+		Host=0;
+	}
+	[AI2]
+	{
+		Name=gpt maw ai;
+		ShortName=gpt;
+		Team=2;
+		Host=0;
+	}
+	[AI3]
+	{
+		Name=nemotron maw ai;
+		ShortName=nemotron;
+		Team=3;
+		Host=0;
+	}
+	[AI4]
+	{
+		Name=glm maw ai;
+		ShortName=glm;
+		Team=4;
+		Host=0;
+	}
+	[AI5]
+	{
+		Name=mistral maw ai;
+		ShortName=mistral;
+		Team=5;
+		Host=0;
+	}
+	[AI6]
+	{
+		Name=claude choir ai;
+		ShortName=claude;
+		Team=6;
+		Host=0;
+	}
+	[AI7]
+	{
+		Name=gemini choir ai;
+		ShortName=gemini;
+		Team=7;
+		Host=0;
+	}
+	[AI8]
+	{
+		Name=gpt choir ai;
+		ShortName=gpt;
+		Team=8;
+		Host=0;
+	}
+	[AI9]
+	{
+		Name=nemotron choir ai;
+		ShortName=nemotron;
+		Team=9;
+		Host=0;
+	}
+	[AI10]
+	{
+		Name=glm choir ai;
+		ShortName=glm;
+		Team=10;
+		Host=0;
+	}
+	[AI11]
+	{
+		Name=mistral choir ai;
+		ShortName=mistral;
+		Team=11;
+		Host=0;
+	}
+	[AI12]
+	{
+		Name=claude haptic ai;
+		ShortName=claude;
+		Team=12;
+		Host=0;
+	}
+	[AI13]
+	{
+		Name=gemini haptic ai;
+		ShortName=gemini;
+		Team=13;
+		Host=0;
+	}
+	[AI14]
+	{
+		Name=gpt haptic ai;
+		ShortName=gpt;
+		Team=14;
+		Host=0;
+	}
+	[AI15]
+	{
+		Name=nemotron haptic ai;
+		ShortName=nemotron;
+		Team=15;
+		Host=0;
+	}
+	[AI16]
+	{
+		Name=glm haptic ai;
+		ShortName=glm;
+		Team=16;
+		Host=0;
+	}
+	[AI17]
+	{
+		Name=mistral haptic ai;
+		ShortName=mistral;
+		Team=17;
+		Host=0;
+	}
+	[AI18]
+	{
+		Name=claude tympan ai;
+		ShortName=claude;
+		Team=18;
+		Host=0;
+	}
+	[AI19]
+	{
+		Name=gemini tympan ai;
+		ShortName=gemini;
+		Team=19;
+		Host=0;
+	}
+	[AI20]
+	{
+		Name=gpt tympan ai;
+		ShortName=gpt;
+		Team=20;
+		Host=0;
+	}
+	[AI21]
+	{
+		Name=nemotron tympan ai;
+		ShortName=nemotron;
+		Team=21;
+		Host=0;
+	}
+	[AI22]
+	{
+		Name=glm tympan ai;
+		ShortName=glm;
+		Team=22;
+		Host=0;
+	}
+	[AI23]
+	{
+		Name=mistral tympan ai;
+		ShortName=mistral;
+		Team=23;
+		Host=0;
+	}
+	[AI24]
+	{
+		Name=claude miasma ai;
+		ShortName=claude;
+		Team=24;
+		Host=0;
+	}
+	[AI25]
+	{
+		Name=gemini miasma ai;
+		ShortName=gemini;
+		Team=25;
+		Host=0;
+	}
+	[AI26]
+	{
+		Name=gpt miasma ai;
+		ShortName=gpt;
+		Team=26;
+		Host=0;
+	}
+	[AI27]
+	{
+		Name=nemotron miasma ai;
+		ShortName=nemotron;
+		Team=27;
+		Host=0;
+	}
+	[AI28]
+	{
+		Name=glm miasma ai;
+		ShortName=glm;
+		Team=28;
+		Host=0;
+	}
+	[AI29]
+	{
+		Name=mistral miasma ai;
+		ShortName=mistral;
+		Team=29;
+		Host=0;
+	}
+	[ALLYTEAM0] { NumAllies=0; }
+	[ALLYTEAM1] { NumAllies=0; }
+	[ALLYTEAM2] { NumAllies=0; }
+	[ALLYTEAM3] { NumAllies=0; }
+	[ALLYTEAM4] { NumAllies=0; }
+	[ALLYTEAM5] { NumAllies=0; }
+}

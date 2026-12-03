@@ -9,6 +9,7 @@ return {
 		type = "bool", def = true, section = "vb_section" },
 	{ key = "vb_forge_needs_t2", name = "Unit forge needs a Tier 2 factory", desc = "Custom units (the [+] tile and the saved designs) are locked until the player upgraded the faction's factory to Tier 2. Off: the forge is open from the start. Cheats always open it.",
 		type = "bool", def = true, section = "vb_section" },
+	{ key = "vb_burrow", name = "Tier 2 defences burrow", desc = "Tier 2 defences (Fovea, Gullet, Resonator, Pitcher, Vise) hide underground and rise to ambush when a worthwhile enemy comes close, when hit, or when a Tympan ear hears them. Off: they stand up all the time.", type = "bool", def = true, section = "vb_section" },
 	{ key = "stats_visibility", name = "Statistics dashboard: fog of war", desc = "Fog of war (default): you see your own side's numbers; a hidden enemy is scored only from the units you have scouted, and everything is revealed when the game ends. All teams: every team's numbers are visible all the time. Spectators always see all. It is a courtesy of the interface, not a secret: every client simulates the whole game.",
 		type = "list", def = "fog", section = "vb_section",
 		items = { { key = "fog", name = "Fog of war" }, { key = "all", name = "All teams visible" } } },

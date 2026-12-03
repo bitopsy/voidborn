@@ -66,11 +66,28 @@ def def1(d):     # light defence: small tower
     d.polygon([(C, 30), (430, 300), (82, 300)], fill=W); d.rectangle([110, 335, 402, 450], fill=W); circle(d, 42, C, 215, CLEAR)
 def def2(d):     # heavy defence: turret with a long barrel
     ring(d, 205, 52, C, 300); circle(d, 95, C, 300); d.rectangle([C - 40, 8, C + 40, 270], fill=W)
+def def3(d):     # T2 defence: squat wide turret, short fat barrel
+    ring(d, 218, 44, C, 300); circle(d, 110, C, 300); d.rectangle([C - 56, 20, C + 56, 240], fill=W); circle(d, 52, C, 150, CLEAR)
+def radar(d):    # radar: dot with three arcs
+    circle(d, 44, C, 400)
+    for r in (115, 200, 285): d.arc([C - r, 400 - r, C + r, 400 + r], 215, 325, fill=W, width=38)
+def jammer(d):   # jammer: filled disc with four outward jamming spikes
+    circle(d, 70, C, 400)
+    d.polygon([(C, 110), (C + 110, C), (C, 230)], fill=W)          # right spike
+    d.polygon([(C, 380), (C - 110, C), (C, 260)], fill=W)          # left spike
+    d.polygon([(110, C), (C, C - 110), (230, C)], fill=W)          # top spike
+    d.polygon([(380, C), (C, C + 110), (260, C)], fill=W)          # bottom spike
+def con(d):      # builder: gear
+    for i in range(8): d.polygon(rot([(C - 38, C - 200), (C + 38, C - 200), (C + 38, C - 110), (C - 38, C - 110)], 45 * i), fill=W)
+    circle(d, 140); circle(d, 62, fill=CLEAR)
+def con2(d):     # T2 builder: smaller 6-tooth gear
+    for i in range(6): d.polygon(rot([(C - 34, C - 190), (C + 34, C - 190), (C + 34, C - 100), (C - 34, C - 100)], 60 * i), fill=W)
+    circle(d, 128); circle(d, 56, fill=CLEAR)
 
 KINDS = {  # kind: (drawer, engine icon size)
-    "com": (com, 1.5), "con": (con, 0.9), "scout": (scout, 0.7), "raider": (raider, 0.85), "assault": (assault, 1.0),
+    "com": (com, 1.5), "con": (con, 0.9), "con2": (con2, 0.9), "scout": (scout, 0.7), "raider": (raider, 0.85), "assault": (assault, 1.0),
     "art": (art, 0.95), "support": (support, 0.9), "heavy": (heavy, 1.3), "fac": (fac, 1.3), "mex": (mex, 0.8),
-    "solar": (solar, 0.9), "heart": (heart, 1.2), "store": (store, 1.0), "radar": (radar, 0.95), "def1": (def1, 0.9), "def2": (def2, 1.25),
+    "solar": (solar, 0.9), "heart": (heart, 1.2), "store": (store, 1.0), "radar": (radar, 0.95), "jammer": (jammer, 0.95), "def1": (def1, 0.9), "def2": (def2, 1.25), "def3": (def3, 1.25),
 }
 
 def main():

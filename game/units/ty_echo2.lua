@@ -55,7 +55,7 @@ return {
 		buildDistance = 100,
 		canAssist = false,
 		canReclaim = false,
-		buildOptions = { "ty_tuner", "ty_whisper", "ty_tinnitus", "ty_drummer", "ty_trumpeter", "ty_lullaby", "ty_cacophon", "ty_banshee", "ty_malleus", "ty_foghorn", "ty_siren", "ty_organon" },
+		buildOptions = { "ty_tuner", "ty_whisper", "ty_tinnitus", "ty_drummer", "ty_trumpeter", "ty_lullaby", "ty_cacophon", "ty_banshee", "ty_malleus", "ty_foghorn", "ty_siren", "ty_organon", "ty_conductor" },
 		yardMap = "oooooooooooooooooooooooooooooooooooo",
 		onoffable = true,
 		activateWhenBuilt = true,

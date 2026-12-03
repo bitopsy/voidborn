@@ -115,9 +115,9 @@ local CATS = {
 }
 local KIND_CAT = { mex = "E", solar = "E", heart = "E", store = "E",
 	art = "C", art2 = "C", heavy = "C", heavy2 = "C", assault = "C", assault2 = "C", raider = "C", raider2 = "C",
-	scout = "C", combat = "C", def1 = "C", def2 = "C",
-	radar = "U", support = "U", support2 = "U",
-	fac = "B", fac2 = "B", con = "B", com = "B" }
+	scout = "C", combat = "C", def1 = "C", def2 = "C", def3 = "C",
+	radar = "U", jammer = "U", support = "U", support2 = "U",
+	fac = "B", fac2 = "B", fac3 = "B", con = "B", con2 = "B", com = "B" }
 local catCache = {}
 local function CatOf(ud)
 	if not ud then return "U" end

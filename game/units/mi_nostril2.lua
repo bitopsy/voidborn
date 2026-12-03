@@ -55,7 +55,7 @@ return {
 		buildDistance = 100,
 		canAssist = false,
 		canReclaim = false,
-		buildOptions = { "mi_pollinator", "mi_sniffer", "mi_sneezer", "mi_bellows", "mi_stinkhorn", "mi_censer", "mi_proboscis", "mi_pollenwing", "mi_bloomguard", "mi_fumigator", "mi_perfumer", "mi_titanarum" },
+		buildOptions = { "mi_pollinator", "mi_sniffer", "mi_sneezer", "mi_bellows", "mi_stinkhorn", "mi_censer", "mi_proboscis", "mi_pollenwing", "mi_bloomguard", "mi_fumigator", "mi_perfumer", "mi_titanarum", "mi_cultivar" },
 		yardMap = "oooooooooooooooooooooooooooooooooooo",
 		onoffable = true,
 		activateWhenBuilt = true,

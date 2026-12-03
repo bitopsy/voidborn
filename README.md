@@ -243,6 +243,42 @@ The tier 2 factory builds everything tier 1 does **plus the T2 roster**:
 | Perfumer | Support (fast builder) | 350 | 2100 | — |
 | Titan Arum | Heavy | 3800 | 48000 | Putrefaction (700), Corpse Cloud (600) |
 
+### T2 Constructors (con2)
+
+Each faction's T2 constructor unlocks the T2 build tier and can build T2 defences and jammers:
+
+| Unit | Faction | Metal | HP | Sight | Build Distance | Description |
+|---|---|---|---|---|---|---|
+| **Lens** | Choir | 320 | 1500 | 640 | 270 | A haloed lens that focuses light into structures; the longest reach of any builder. Builds T2 defences and jammers |
+| **Loom** | Maw | 310 | 1900 | 480 | 230 | A brood-weaver that spins structures from silk; tough and slowly regenerates. Builds T2 defences and jammers |
+| **Conductor** | Tympan | 330 | 1450 | 540 | 240 | A baton-wielding orchestrator; it hears cloaked things nearby. Builds T2 defences and jammers |
+| **Cultivar** | Miasma | 320 | 1600 | 520 | 235 | A grafting gardener that cross-breeds structures; slowly regenerates. Builds T2 defences and jammers |
+| **Thumb** | Haptic | 320 | 1800 | 360 | 200 | The fastest builder of all, with the shortest reach. Builds T2 defences and jammers |
+
+### T2 Defences (with Burrow)
+
+Each faction has five T2 defence towers that can burrow underground and rise to ambush enemies:
+
+| Unit | Faction | Metal | HP | Sight | Key Feature |
+|---|---|---|---|---|---|
+| **Fovea** | Choir | 900 | 6500 | 1150 | One colossal beam every 5.5 s, longest reach of any defence. Slow to turn on a swarm, deadly to heavies |
+| **Gullet** | Maw | 880 | 9500 | 820 | Eight homing spore barbs every 3.2 s. The answer to raiders, fliers and blobs |
+| **Resonator** | Tympan | 900 | 8000 | 900 | Weak alone, but every other Tympan unit hitting the same target makes it louder (up to +48%). Hears cloaked things within 500 |
+| **Pitcher** | Miasma | 880 | 9500 | 800 | Lobbs four snaking poison pods per volley; stacking poison melts heavies and scents them through the fog |
+| **Vise** | Haptic | 860 | 11500 | 540 | Short reach, but point-blank it hits +75% harder and its lightning branches to three more enemies |
+
+### T2 Jammers (Radar Blinder)
+
+Each faction has a T2 jammer that blinds enemy radar:
+
+| Unit | Faction | Metal | HP | Radius |
+|---|---|---|---|---|
+| **Cataract** | Choir | 150 | 700 | 800 |
+| **Mucosa** | Maw | 130 | 1800 | 560 |
+| **Earplug** | Tympan | 140 | 1000 | 650 |
+| **Anosmia** | Miasma | 140 | 1100 | 680 |
+| **Callus** | Haptic | 120 | 2000 | 520 |
+
 **The unit forge needs a finished T2 factory.** Until then the `[+]` tile and the saved designs are greyed out; hovering `[+]` says to upgrade to a Tier 2 factory first (and shows the upgrade progress). Losing the last T2 factory locks the forge again. It is enforced in the game rules, not only in the UI (production queue and `/vbcreate`). Cheats (`/cheat`) and the lobby option *Unit forge needs a Tier 2 factory* (`vb_forge_needs_t2`) lift the lock. T2 units use their own `customParams.kind` (`raider2`, `assault2`, `art2`, `support2`, `heavy2`, `fac2`), so the bot, which only upgrades nothing, keeps using tier 1.
 
 ## Sound

@@ -13,14 +13,14 @@
 
 function gadget:GetInfo()
 	return {
-		name = "Voidborn Cloak", desc = "Cloak toggle: commanders 250 E/s, constructors 100 E/s",
+		name = "Voidborn Cloak", desc = "Cloak toggle: commanders 250 E/s, constructors 100 E/s, tier 2 constructors 150 E/s",
 		author = "goddot info@bitopsy.com", date = "2026", license = "GPL", layer = 1, enabled = true,
 	}
 end
 
 if not gadgetHandler:IsSyncedCode() then return end
 
-local COST_BY_KIND = { com = 250, con = 100 }   -- energy per second, by customParams.kind
+local COST_BY_KIND = { com = 250, con = 100, con2 = 150 }   -- energy per second, by customParams.kind
 local FPS = 30
 local CMD_CLOAK = 35002
 -- SetUnitCloak level: 3 = free (we charge the energy ourselves) and no decloaking by the engine

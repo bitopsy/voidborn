@@ -1,4 +1,4 @@
-![VOIDBORN](vb.webp)
+![VOIDBORN](card.png)
 
 # VOIDBORN
 an organic 3D space alt-RTS decendent of the TA family for the Spring/Recoil engine and openended unit creation
@@ -28,42 +28,53 @@ If the lobby or the start script has not chosen your faction (the team has no si
 ## In the lobby
 
 The game carries the pictures a lobby wants, so it shows up with the right art
-wherever you find it:
+wherever you find it. The lobby (SpringLobby, SkyLobby, the TA client)
+and the Coilbox hub pick them up for the four sides. They are 512 × 512 PNGs:
+the older TA client wanted a small BMP, the modern ones take anything.
 
-* `game/sidepics/choir.png`, `maw.png`, `tympan.png` and `miasma.png` — the faction emblems,
-  named after the sides, so the lobby (SpringLobby, SkyLobby, the TA client)
-  and the Coilbox hub pick them up for the four sides. They are 512 × 512 PNGs:
-  the older TA client wanted a small BMP, the modern ones take anything.
-* `game/bitmaps/loadpictures/voidborn.jpg` (and the PNG beside it) — the loading
-  screen. Coilbox reuses it in its game list until the hub has card art of its
-  own.
-* `tools/gen_sidepics.py` draws all of them, so they stay in the same style as
-  the rest of the art.
+The host can switch the menu off with the lobby option *Faction menu before the start* (`faction_menu`).
 
 ## How to run it
 
 Voidborn is its own game (not a BAR mod), so you start it with an engine binary and a start script, not from the BAR lobby.
 
-**The easiest way in — [the Voidborn page on the Coilbox hub](https://hub.coilbox.org/games/VB)** — for both single player
+**The easiest way — [the Voidborn page on the Coilbox hub](https://hub.coilbox.org/games/VB)** — for both single player
 and multiplayer: it carries the game, the map, the faction art and the links, and it is where the running servers are
 listed. Everything below is what to do if you would rather set it up yourself.
+
+### Latest Release with Launcher
+
+The latest release on GitHub includes a pre-compiled launcher for Linux and Windows,
+attached to the release page. This launcher provides an easy way to start Voidborn
+without manually building the archive or using the command line.
 
 ### How to run it directly from Spring
 
 If you have the Spring engine installed (not BAR), you can launch Voidborn directly:
 
 ```
-spring Voidborn 0.16.sdz Play_Choir_vs_Bot.txt
+spring Voidborn 0.32.sdz Play_Choir_vs_Bot.txt
 ```
 
-Or from the command line with the Spring binary. The game requires the `voidborn 0.16.sdz` archive in your Spring data `games/` folder (derived from `modinfo.lua name="Voidborn"` + `version="0.16"`).
+Or from the command line with the Spring binary. The game requires the `voidborn 0.32.sdz`
+archive in your Spring data `games/` folder (derived from `modinfo.lua name="Voidborn"` +
+`version="0.32"`).
 
-Versions are numbered in the 0.x series, one release at a time: the releases so far are **0.1** (the first public version, previously numbered 1.0), **0.14** (previously 1.4), **0.15** and **0.16** (current). The release tags on GitHub carry the same numbers.
+Versions are numbered in the 0.x series, one release at a time: the releases so far are
+**0.1** (the first public version, previously numbered 1.0), **0.14** (previously 1.4),
+**0.15** and **0.32** (current). The release tags on GitHub carry the same numbers.
 
-For a Flatpak install of BAR the data directory is typically under `~/.var/app/info.beyondallreason.bar/` (look for the folder that already contains BAR's own `games/` and `maps/`). Copy the two archives there, then launch that install's `spring` binary with a start script (you may need to run it from a Flatpak shell).
+For a Flatpak install of BAR the data directory is typically under `~/.var/app/info.beyondallreason.bar/`
+(look for the folder that already contains BAR's own `games/` and `maps/`). Copy the two archives
+there, then launch that install's `spring` binary with a start script (you may need to run it
+from a Flatpak shell).
 
 When the game screen loads, press **Enter / the Start button** (you can also place your start spot first).
-`Watch_Bot_vs_Bot.txt` starts two bots against each other so you can spectate; `Watch_4Factions_FFA.txt` starts four, one of each faction, in a free-for-all on the four start spots of Voidborn Rift. `Play_Tympan_vs_Bot.txt` and `Play_Miasma_vs_Bot.txt` put you in the new factions against a bot of the other one. `Play_Choose_Faction_vs_Bot.txt` sets no side at all, so the **faction menu** appears (below).
+`Watch_Bot_vs_Bot.txt` starts two bots against each other so you can spectate; `Watch_4Factions_FFA.txt`
+starts four, one of each faction, in a free-for-all on the four start spots of Voidborn Rift.
+`Play_Tympan_vs_Bot.txt` and `Play_Miasma_vs_Bot.txt` put you in the new factions against a bot
+of the other one. `Play_Choose_Faction_vs_Bot.txt` sets no side at all, so the **faction menu**
+appears (below).
 
 ## What "3D" means here
 

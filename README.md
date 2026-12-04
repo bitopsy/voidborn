@@ -48,6 +48,9 @@ The latest release on GitHub includes a pre-compiled launcher for Linux and Wind
 attached to the release page. This launcher provides an easy way to start Voidborn
 without manually building the archive or using the command line.
 
+- **Linux (x86_64):** [voidborn launcher](https://github.com/bitopsy/voidborn/releases/latest) — pre-compiled launcher for Linux
+- **Windows:** [voidborn launcher](https://github.com/bitopsy/voidborn/releases/latest) — pre-compiled launcher for Windows (EXE)
+
 ### How to run it directly from Spring
 
 If you have the Spring engine installed (not BAR), you can launch Voidborn directly:
@@ -109,6 +112,8 @@ directory and it shows up in the map list of the game &ndash; no rebuild needed.
 | Cosmic Spaceship | ![Cosmic Spaceship](https://raw.githubusercontent.com/bitopsy/BAR-Maps/master/SPACESHIP/SPACESHIP-MINIMAP.png) | 5,120 x 5,120 | 8 | 17 | 58 | [5.16 MB](https://github.com/bitopsy/BAR-Maps/raw/master/SPACESHIP/cosmic_spaceship_v1.sd7) | [md](https://github.com/bitopsy/BAR-Maps/tree/master/SPACESHIP) |
 | USA | ![USA](https://raw.githubusercontent.com/bitopsy/BAR-Maps/master/USA/usa_minimap.png) | 10,240 x 6,144 | 16 | 160 | 320 | [18.55 MB](https://github.com/bitopsy/BAR-Maps/raw/master/USA/usa.sd7) | [md](https://github.com/bitopsy/BAR-Maps/tree/master/USA) |
 | Yin-Yang | ![Yin-Yang](https://raw.githubusercontent.com/bitopsy/BAR-Maps/master/yin-yang/yin-yang_preview.png) | 4,096 x 4,096 | 2 | 4 | 109 | [3.94 MB](https://github.com/bitopsy/BAR-Maps/raw/master/yin-yang/yin-yang.sd7) | [md](https://github.com/bitopsy/BAR-Maps/tree/master/yin-yang) |
+| Robot Arena FFA | ![Robot Arena FFA](https://raw.githubusercontent.com/bitopsy/BAR-Maps/master/robot_arena_ffa/robot_arena_ffa_minimap.png) | 5,120 x 5,120 | 5 | 50 | 105 | [2.1 MB](https://github.com/bitopsy/BAR-Maps/raw/master/Robot_Arena_FFA/Robot_Arena_FFA.sd7) | [md](https://github.com/bitopsy/BAR-Maps/tree/master/robot_arena_ffa) |
+| LLM Arena | ![LLM Arena](https://raw.githubusercontent.com/bitopsy/BAR-Maps/master/llm_arena/llm_arena_6_minimap.png) | 6,144 x 6,144 | 6 | 60 | 126 | [0.77 MB](https://github.com/bitopsy/BAR-Maps/raw/master/LLM_Arena/LLM_Arena_6.sd7) | [md](https://github.com/bitopsy/BAR-Maps/tree/master/llm_arena) |
 
 The numbers come out of the map archives themselves (`tools/collect_map_stats.py` reads them with
 `bar_map_stats.py`), so they describe what is really in the map. The website has the same list with the full

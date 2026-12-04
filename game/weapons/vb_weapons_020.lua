@@ -129,7 +129,7 @@ return {
 		reloadTime = 2.6,
 		weaponVelocity = 195,
 		damage = {
-			default = 78,
+			default = 95,
 		},
 		areaOfEffect = 96,
 		edgeEffectiveness = 0.5,

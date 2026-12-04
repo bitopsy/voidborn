@@ -6,7 +6,7 @@ return {
 		description = "T2 Defence - a gaping maw that swallows swarms: eight homing spore barbs every 3.2 s. The answer to raiders, fliers and blobs. Burrows out of sight and rises when enemies come close",
 		objectName = "mw_gullet.s3o",
 		buildPic = "mw_gullet.png",
-		maxDamage = 9500,
+		maxDamage = 9400,
 		metalCost = 880,
 		energyCost = 5200,
 		buildTime = 15500,

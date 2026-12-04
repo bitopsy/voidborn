@@ -14,7 +14,7 @@ return {
 		category = "VOIDBORN",
 		iconType = "vb_com",
 		capturable = false,
-		autoHeal = 1,
+		autoHeal = 1.5,
 		idleAutoHeal = 0,
 		idleTime = 300,
 		explodeAs = "vb_big",

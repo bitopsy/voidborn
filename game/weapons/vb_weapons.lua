@@ -646,7 +646,7 @@ return {
 		range = 130,
 		reloadTime = 0.1,
 		damage = {
-			default = 4.6,
+			default = 3.4,
 		},
 		areaOfEffect = 14,
 		weaponVelocity = 260,
@@ -749,7 +749,7 @@ return {
 		range = 620,
 		reloadTime = 1.3,
 		damage = {
-			default = 380,
+			default = 350,
 		},
 		areaOfEffect = 60,
 		weaponVelocity = 1100,
@@ -909,7 +909,7 @@ return {
 		range = 285,
 		reloadTime = 0.8,
 		damage = {
-			default = 27.95,
+			default = 45,
 		},
 		areaOfEffect = 6,
 		rgbColor = "0.55 1 1",
@@ -1128,7 +1128,7 @@ return {
 		range = 150,
 		reloadTime = 0.1,
 		damage = {
-			default = 9.5,
+			default = 6.0,
 		},
 		areaOfEffect = 14,
 		weaponVelocity = 260,
@@ -1230,7 +1230,7 @@ return {
 		range = 1180,
 		reloadTime = 3.2,
 		damage = {
-			default = 220,
+			default = 190,
 		},
 		areaOfEffect = 90,
 		weaponVelocity = 320,

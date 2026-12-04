@@ -10,7 +10,7 @@ return {
 		metalCost = 80,
 		energyCost = 0,
 		buildTime = 1500,
-		sightDistance = 260,
+		sightDistance = 240,
 		category = "VOIDBORN",
 		iconType = "vb_solar",
 		capturable = false,

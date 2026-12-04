@@ -153,7 +153,7 @@ return {
 		range = 210,
 		reloadTime = 0.3,
 		damage = {
-			default = 6.4,
+			default = 8.5,
 		},
 		areaOfEffect = 6,
 		weaponVelocity = 900,
@@ -819,7 +819,7 @@ return {
 		range = 150,
 		reloadTime = 0.1,
 		damage = {
-			default = 4.4,
+			default = 3.2,
 		},
 		areaOfEffect = 14,
 		weaponVelocity = 260,
@@ -1097,7 +1097,7 @@ return {
 		range = 160,
 		reloadTime = 0.1,
 		damage = {
-			default = 9.5,
+			default = 6.0,
 		},
 		areaOfEffect = 14,
 		weaponVelocity = 260,
@@ -1214,7 +1214,7 @@ return {
 		weaponVelocity = 380,
 		myGravity = 0.02,
 		damage = {
-			default = 240,
+			default = 310,
 		},
 		areaOfEffect = 120,
 		edgeEffectiveness = 0.5,

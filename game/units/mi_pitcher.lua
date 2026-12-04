@@ -6,7 +6,7 @@ return {
 		description = "T2 Defence - a carnivorous pitcher that lobs four snaking poison pods per volley; stacking poison melts heavies and scents them through the fog. Burrows out of sight and rises when enemies come close",
 		objectName = "mi_pitcher.s3o",
 		buildPic = "mi_pitcher.png",
-		maxDamage = 9500,
+		maxDamage = 9400,
 		metalCost = 880,
 		energyCost = 5200,
 		buildTime = 15500,

@@ -10,7 +10,7 @@ return {
 		metalCost = 2500,
 		energyCost = 10000,
 		buildTime = 22500,
-		sightDistance = 560,
+		sightDistance = 500,
 		category = "VOIDBORN",
 		iconType = "vb_com",
 		capturable = false,

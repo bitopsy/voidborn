@@ -112,7 +112,7 @@ return {
 		range = 170,
 		reloadTime = 0.5,
 		damage = {
-			default = 7,
+			default = 8.66,
 		},
 		areaOfEffect = 6,
 		weaponVelocity = 1100,
@@ -153,7 +153,7 @@ return {
 		range = 60,
 		reloadTime = 0.4,
 		damage = {
-			default = 3,
+			default = 15.82,
 		},
 		areaOfEffect = 5,
 		weaponVelocity = 1100,
@@ -196,7 +196,7 @@ return {
 		weaponVelocity = 620,
 		myGravity = 0.01,
 		damage = {
-			default = 50,
+			default = 68.67,
 		},
 		areaOfEffect = 36,
 		edgeEffectiveness = 0.45,
@@ -235,7 +235,7 @@ return {
 		weaponVelocity = 800,
 		myGravity = 0.01,
 		damage = {
-			default = 82,
+			default = 130.59,
 		},
 		areaOfEffect = 50,
 		edgeEffectiveness = 0.45,
@@ -274,7 +274,7 @@ return {
 		weaponVelocity = 640,
 		myGravity = 0.01,
 		damage = {
-			default = 210,
+			default = 369.44,
 		},
 		areaOfEffect = 76,
 		edgeEffectiveness = 0.45,
@@ -359,7 +359,7 @@ return {
 		range = 231,
 		name = "Thorn Arc",
 		damage = {
-			default = 16,
+			default = 16.0,
 		},
 		rgbColor = "1 0.6 0.75",
 		explosionGenerator = "custom:vb_haptic_arc",
@@ -389,7 +389,7 @@ return {
 		weaponVelocity = 700,
 		myGravity = 0.01,
 		damage = {
-			default = 230,
+			default = 347.57,
 		},
 		areaOfEffect = 70,
 		edgeEffectiveness = 0.45,
@@ -426,7 +426,7 @@ return {
 		range = 65,
 		reloadTime = 0.4,
 		damage = {
-			default = 5,
+			default = 30.94,
 		},
 		areaOfEffect = 5,
 		weaponVelocity = 1100,
@@ -469,7 +469,7 @@ return {
 		weaponVelocity = 640,
 		myGravity = 0.01,
 		damage = {
-			default = 110,
+			default = 177.98,
 		},
 		areaOfEffect = 44,
 		edgeEffectiveness = 0.45,
@@ -544,7 +544,7 @@ return {
 		range = 900,
 		reloadTime = 3.2,
 		damage = {
-			default = 200,
+			default = 424.74,
 		},
 		areaOfEffect = 22,
 		weaponVelocity = 1600,
@@ -587,7 +587,7 @@ return {
 		weaponVelocity = 700,
 		myGravity = 0.01,
 		damage = {
-			default = 700,
+			default = 910.13,
 		},
 		areaOfEffect = 100,
 		edgeEffectiveness = 0.45,

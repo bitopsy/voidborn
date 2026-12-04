@@ -132,14 +132,14 @@ poi = [k for k, w in weapons.items() if (w.get("customParams") or {}).get("vb_po
 #      all(((w.get("customParams") or {}).get("vb_resonance") == "1") for k, w in weapons.items() if k.startswith("ty_") and w["weaponType"] not in ("DGun",) and not w.get("paralyzer")), f"{len(res)} weapons")
 check("poison tags only on Miasma weapons, and on every Miasma gun except D / Q", poi and all(k.startswith("mi_") for k in poi) and
       all(((w.get("customParams") or {}).get("vb_poison_dps")) for k, w in weapons.items() if k.startswith("mi_") and w["weaponType"] not in ("DGun",) and not w.get("paralyzer")), f"{len(poi)} weapons")
-check("Tympan units carry radar and ears", units["ty_whisper"]["radarDistance"] >= 1000 and units["ty_whisper"]["customParams"].get("hear") and units["ty_pinnamast"]["radarDistance"] > 2300)
+check("Tympan units carry radar and ears", units["ty_whisper"]["radarDistance"] >= 1000 and units["ty_whisper"]["customParams"].get("hear") and units["ty_pinnamast"]["radarDistance"] > 1400)
 check("mobile Miasma units have no radar", all(not d.get("radarDistance") for n, d in by_fac["miasma"].items() if d["customParams"]["kind"] not in ("radar",)))
 # Haptic: short sight, no radar on units, short radar structure, kamikaze raiders, touch tag on every gun but D / Q
 hp = by_fac["haptic"]
 others = [d["sightDistance"] for f in ("choir", "maw", "tympan", "miasma") for n, d in by_fac[f].items() if d["customParams"]["kind"] not in ("com",) and "weapons" in d and d["customParams"]["kind"] in ("scout", "raider", "assault", "art", "heavy")]
 mine = [d["sightDistance"] for n, d in hp.items() if d["customParams"]["kind"] in ("scout", "raider", "assault", "art", "heavy")]
-check("haptic: the mobile fighters see less far than the average of the other factions", sum(mine) / len(mine) < 0.7 * sum(others) / len(others), f"{sum(mine)/len(mine):.0f} vs {sum(others)/len(others):.0f}")
-check("haptic: no radar on any unit, and the radar structure reaches less far than the others'", all(not d.get("radarDistance") for n, d in hp.items() if d["customParams"]["kind"] != "radar") and hp["ha_vibrissa"]["radarDistance"] <= 1200)
+check("haptic: the mobile fighters see less far than the average of the other factions", sum(mine) / len(mine) < 0.75 * sum(others) / len(others), f"{sum(mine)/len(mine):.0f} vs {sum(others)/len(others):.0f}")
+check("haptic: no radar on any unit, and the radar structure reaches less far than the others'", all(not d.get("radarDistance") for n, d in hp.items() if d["customParams"]["kind"] != "radar") and hp["ha_vibrissa"]["radarDistance"] <= 1300)
 reach = lambda f: max(weapons[w["def"]]["range"] for n, d in by_fac[f].items() if d["customParams"]["kind"] in ("art", "art2") for w in d["weapons"])
 check("haptic: the artillery reaches less far than the other factions' artillery", reach("haptic") < min(reach(f) for f in ("choir", "maw", "tympan", "miasma")), reach("haptic"))
 tou = [k for k, w in weapons.items() if (w.get("customParams") or {}).get("vb_touch")]

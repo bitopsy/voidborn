@@ -1,14 +1,15 @@
 ![VOIDBORN](vb.webp)
 
 # VOIDBORN
-a 3D space RTS for the Spring/Recoil engine and openended unit creation
+an organic 3D space alt-RTS decendent of the TA family for the Spring/Recoil engine and openended unit creation
 
-Five factions of surreal alien monsters, one for each sense organ, fight over floating asteroids in deep space. With over 120 units across the five factions.
+Five factions of surreal cute alien monsters, one for each sense organ, fight over floating asteroids in deep space. With over 120+ units across the five factions and three Tiers.
 
 * **Choir of the Eye** — pale, many-eyed cyclopes. Long-range lasers, fragile at close quarters.
 * **Maw Swarm** — chitinous, toothed, many-legged. Short reach, tougher, regenerating, cheaper.
 * **Tympan Conclave** (the Ear, new in 0.16) — floating ears, horns and drums. Waves of sound with wide splash that hit harder when many of them land on one target; radar on the units, and ears that blow a cloak.
 * **Miasma Bloom** (the Nose, new in 0.16) — drifting snouts and flowers. Slow and tough; every hit poisons and scents its target, and the Censer sniffs out mushrooms faster.
+* **Haptic Grasp** (the Hand, new in 0.17) — slow and short sighted but very explosive and damaging.
 
 
 

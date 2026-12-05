@@ -137,6 +137,7 @@ function widget:DrawScreen()
 	Txt(chosen and ("You play the " .. SIDES[chosen].title .. ". Press Start when ready, or pick another.")
 	    or "Click a faction, or press 1 - 5. Then press Start. No choice: the factions are handed out in turn.",
 	    (panel.x1 + panel.x2) / 2, panel.y2 - 60 * sc, 14 * sc, "co", 0.75, 0.74, 0.9)
+	Txt("What does each faction do?  Press FACTIONS in the top bar, or type /vbfactions", (panel.x1 + panel.x2) / 2, panel.y1 - 22 * sc, 14 * sc, "co", 0.75, 0.74, 0.9)
 	-- the cards
 	local over = CardAt(mx or -1, my or -1)
 	for i, s in ipairs(SIDES) do

@@ -32,6 +32,10 @@ local poisoned = {}       -- unitID -> { stacks = { dps, ... }, untilFrame, by =
 local scented = {}        -- unitID -> { [allyTeam] = untilFrame }
 
 function gadget:Initialize()
+	-- published for the faction guide widget (vb_faction_primer.lua), so the numbers it shows are the numbers used here
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_poison_stacks", MAX_STACKS, { public = true }) end
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_poison_scale", SCALE, { public = true }) end
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_scent_secs", SCENT_SECS, { public = true }) end
 	for id, wd in pairs(WeaponDefs) do
 		local cp = wd.customParams
 		if cp and cp.vb_poison_dps then

@@ -127,6 +127,9 @@ local function Heard(uid)
 end
 
 function gadget:Initialize()
+	-- published for the faction guide widget (vb_faction_primer.lua), so the numbers it shows are the numbers used here
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_burrow_on", ON and 1 or 0, { public = true }) end
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_burrow_pinned", DEFAULT_PIN and 1 or 0, { public = true }) end
 	gaiaAlly = select(6, Spring.GetTeamInfo(Spring.GetGaiaTeamID()))
 	for defID, ud in pairs(UnitDefs) do
 		local cp = ud.customParams or {}

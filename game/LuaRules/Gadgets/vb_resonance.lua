@@ -29,6 +29,10 @@ local resWeapon = {}     -- weaponDefID -> true
 local recent = {}        -- targetID -> { [attackerID] = frame of its last hit }
 
 function gadget:Initialize()
+	-- published for the faction guide widget (vb_faction_primer.lua), so the numbers it shows are the numbers used here
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_res_step", STEP, { public = true }) end
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_res_max", MAX_STACKS, { public = true }) end
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_res_window", WINDOW / FPS, { public = true }) end
 	for id, wd in pairs(WeaponDefs) do
 		local cp = wd.customParams
 		if cp and (cp.vb_resonance == "1" or cp.vb_resonance == "true") then resWeapon[id] = true end

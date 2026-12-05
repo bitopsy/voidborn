@@ -1,13 +1,16 @@
 --[[
 gpt - adaptive, faction-aware skirmish AI for Voidborn
 
-Install: copy to game/LuaRules/Gadgets/ai_voidmind.lua and add the LuaAI
-entry shown in README_gpt.md to game/LuaAI.lua. Select LuaAI=gpt
-for a team (or set mod option voidmind_teams="1,3").
+Install: replace game/LuaRules/Gadgets/ai_chatgpt_voidmind.lua with this
+file, then add the gpt entry from LuaAI_gpt_entry.txt to game/LuaAI.lua.
+Select LuaAI=gpt for a team (or set mod option gpt_teams="1,3").
 
 Design goals:
   * uses only Spring/Voidborn synced APIs and never reads hidden enemy positions;
   * plans economy, expansion, factories, T2/T3 upgrades and unit production;
+  * builds faction-specific jammers, static defences and T2 burrowing towers;
+  * keeps repair-capable builders and support units repairing damaged assets;
+  * supports the five factions and their distinct T2 infrastructure;
   * scores units from live UnitDef stats and faction doctrine;
   * maintains attack groups, focus-fires visible targets, defends its home and
     preserves valuable/veteran units when a local fight is losing;
@@ -21,7 +24,7 @@ as defined by LuaRules/Gadgets/vb_factory_upgrade.lua.
 
 function gadget:GetInfo()
 	return {
-		name = "GPT",
+		name = "gpt",
 		desc = "Adaptive Voidborn AI: economy, doctrine, tactics and online learning",
 		author = "OpenAI",
 		date = "2026",
@@ -38,7 +41,7 @@ if not gadgetHandler:IsSyncedCode() then return false end
 --------------------------------------------------------------------------------
 
 local MO = Spring.GetModOptions() or {}
-local DEBUG = (MO.voidmind_debug == "1" or MO.voidmind_debug == 1)
+local DEBUG = (MO.gpt_debug == "1" or MO.gpt_debug == 1)
 local TEAM_LIST = Spring.GetTeamList
 local TEAM_UNITS = Spring.GetTeamUnits
 local TEAM_INFO = Spring.GetTeamInfo
@@ -80,7 +83,7 @@ local ARMY_KINDS = {
 }
 local SUPPORT_KINDS = { support = true, support2 = true, support3 = true }
 local FACTORY_KINDS = { fac = true, fac2 = true, fac3 = true }
-local BUILDER_KINDS = { com = true, con = true }
+local BUILDER_KINDS = { com = true, con = true, con2 = true, con3 = true }
 local ROLE_BASES = { "raider", "assault", "art", "heavy" }
 
 -- Default desired share of combat metal value, then faction-specific adjustments.
@@ -89,6 +92,8 @@ local DOCTRINE = {
 	maw    = { raider = 0.20, assault = 0.39, art = 0.18, heavy = 0.23, support = 0.10 },
 	tympan = { raider = 0.15, assault = 0.39, art = 0.27, heavy = 0.19, support = 0.13 },
 	miasma = { raider = 0.12, assault = 0.39, art = 0.30, heavy = 0.19, support = 0.12 },
+	-- Haptic Grasp is slow and short-ranged, but its units hit exceptionally hard.
+	haptic = { raider = 0.12, assault = 0.42, art = 0.24, heavy = 0.22, support = 0.10 },
 }
 local DOCTRINE_FALLBACK = { raider = 0.16, assault = 0.40, art = 0.24, heavy = 0.20, support = 0.10 }
 
@@ -167,8 +172,8 @@ end
 local function IsBotTeam(teamID)
 	if teamID == GAIA then return false end
 	local ai = Spring.GetTeamLuaAI and Spring.GetTeamLuaAI(teamID)
-	if ai and ai ~= "" and string.find(ai, "gpt", 1, true) then return true end
-	local teamOption = tostring(MO.voidmind_teams or "")
+	if type(ai) == "string" and string.lower(ai) == "gpt" then return true end
+	local teamOption = tostring(MO.gpt_teams or "")
 	for id in teamOption:gmatch("%d+") do
 		if tonumber(id) == teamID then return true end
 	end
@@ -176,7 +181,7 @@ local function IsBotTeam(teamID)
 end
 
 --------------------------------------------------------------------------------
--- UnitDef analysis. All four Voidborn factions use customParams.faction/kind.
+-- UnitDef analysis. Voidborn factions use customParams.faction/kind.
 --------------------------------------------------------------------------------
 
 local function WeaponProfile(ud)
@@ -219,6 +224,11 @@ local function IndexUnitDefs()
 			buildPower = SafeNumber(ud.buildSpeed, SafeNumber(ud.workerTime, 0)),
 			canMove = ud.canMove and true or false,
 			canReclaim = ud.canReclaim and true or false,
+			canRepair = ud.canRepair and true or false,
+			repairSpeed = SafeNumber(ud.repairSpeed, 0),
+			energyUpkeep = SafeNumber(ud.energyUpkeep, 0),
+			radarDistance = SafeNumber(ud.radarDistance, 0),
+			radarDistanceJam = SafeNumber(ud.radarDistanceJam, 0),
 			isFactory = ud.isFactory and true or false,
 		}
 	end
@@ -336,6 +346,9 @@ local function NewBot(teamID)
 		enemyMemory = {},
 		featureClaims = {},
 		spotClaims = {},
+		repairClaims = {},       -- target unit -> { builder = unitID, expires = frame }
+		repairOrders = {},       -- repair-capable unit -> target unitID
+		lastJammer = -99999,
 		attackTarget = nil,
 		waveMark = nil,
 		attackMul = 1.0,
@@ -473,8 +486,13 @@ local function VisibleEnemyValue(bot, x, z, radius)
 	for _, enemy in ipairs(bot.visibleEnemies or {}) do
 		if Dist2(x, z, enemy.x, enemy.z) <= r2 then
 			local role = RoleOf(enemy.kind)
-			if role or enemy.kind == "com" or enemy.kind == "con" then
+			local kind = enemy.kind
+			if role or kind == "com" or kind == "con" or kind == "con2" then
 				value = value + max(40, enemy.cost)
+			elseif kind == "def1" then
+				value = value + max(30, enemy.cost * 0.35)
+			elseif kind == "def2" or kind == "def3" then
+				value = value + max(50, enemy.cost * 0.70)
 			end
 		end
 	end
@@ -497,7 +515,8 @@ local function TargetPriority(kind, raid)
 	if kind == "mex" then return raid and 12 or 6 end
 	if kind == "art" or kind == "art2" or kind == "art3" then return 7 end
 	if kind == "heavy" or kind == "heavy2" or kind == "heavy3" then return 6 end
-	if kind == "def2" then return 5 end
+	if kind == "def2" or kind == "def3" then return 5 end
+	if kind == "jammer" then return 6 end
 	if kind == "def1" then return 4 end
 	if kind == "assault" or kind == "assault2" or kind == "assault3" then return 4 end
 	if kind == "raider" or kind == "raider2" or kind == "raider3" then return 3 end
@@ -524,15 +543,27 @@ end
 -- Placement, extractor ownership and repair helpers
 --------------------------------------------------------------------------------
 
-local function BuildSite(bot, defID, ox, oz, rMin, rMax, avoidFront)
+local function BuildSite(bot, defID, ox, oz, rMin, rMax, avoidFront, teamUnits, spacingKind, minSpacing)
 	if not defID then return nil end
 	local best, bestScore
-	for i = 1, 44 do
+	for i = 1, 56 do
 		local a = random() * 2 * pi
 		local r = rMin + random() * (rMax - rMin)
 		local x, z = ox + cos(a) * r, oz + sin(a) * r
 		local y, good = GroundOK(x, z)
-		if good and TEST_BUILD(defID, x, y, z, 0) >= 2 then
+		local spaced = true
+		if good and teamUnits and spacingKind and minSpacing then
+			for _, otherID in ipairs(teamUnits) do
+				if kindOf[UNIT_DEF_ID(otherID)] == spacingKind then
+					local px, _, pz = UNIT_POS(otherID)
+					if px and Dist2(x, z, px, pz) < minSpacing * minSpacing then
+						spaced = false
+						break
+					end
+				end
+			end
+		end
+		if good and spaced and TEST_BUILD(defID, x, y, z, 0) >= 2 then
 			local score = Dist2(x, z, ox, oz)
 			if avoidFront and bot.ex then
 				local enemyD = sqrt(Dist2(x, z, bot.ex, bot.ez))
@@ -615,9 +646,26 @@ local function FreeMetalSpot(bot, builder, frame)
 	return best
 end
 
+local function BuilderCanBuild(builder, buildDefID)
+	if not builder or not buildDefID then return false end
+	local builderDefID = UNIT_DEF_ID(builder)
+	local builderDef = builderDefID and UnitDefs[builderDefID]
+	if not builderDef then return false end
+	local options = builderDef.buildOptions
+	if not builderDef.isBuilder and not builderDef.builder and type(options) ~= "table" then return false end
+	if type(options) ~= "table" or #options == 0 then return true end
+	local buildName = UnitDefs[buildDefID] and UnitDefs[buildDefID].name
+	for _, option in ipairs(options) do
+		if option == buildDefID or (buildName and option == buildName) then return true end
+		if type(option) == "string" and UnitDefNames and UnitDefNames[option]
+			and UnitDefNames[option].id == buildDefID then return true end
+	end
+	return false
+end
+
 local function IssueBuilding(bot, builder, kind, x, y, z)
 	local defID = defsByFaction[bot.fac] and defsByFaction[bot.fac][kind]
-	if not defID or not x then return false end
+	if not defID or not x or not BuilderCanBuild(builder, defID) then return false end
 	GIVE_ORDER(builder, -defID, { x, y, z, 0 }, {})
 	NoteBuild(bot, kind)
 	Log(bot, "build " .. kind .. " at " .. floor(x) .. "," .. floor(z))
@@ -633,31 +681,142 @@ local function CanAffordBuilding(bot, kind, res, metalFraction, energyFraction)
 	return res.m >= max(25, s.metal * metalFraction) and res.e >= max(30, s.energy * energyFraction)
 end
 
-local function FindRepairTarget(bot, builder, teamUnits)
+local function FindRepairTarget(bot, builder, teamUnits, frame, radius, repairBelow)
+	local builderStats = statsOf[UNIT_DEF_ID(builder)] or {}
+	if not builderStats.canRepair then return nil end
 	local x, _, z = UNIT_POS(builder)
 	if not x then return nil end
+	radius = radius or 700
+	repairBelow = repairBelow or 0.86
 	local best, bestScore
 	for _, unitID in ipairs(teamUnits) do
 		if unitID ~= builder and IsBuilt(unitID) then
 			local hp, maxHP = UNIT_HEALTH(unitID)
-			if hp and maxHP and maxHP > 0 and hp / maxHP < 0.84 then
-				local ux, _, uz = UNIT_POS(unitID)
-				if ux then
-					local d = sqrt(Dist2(x, z, ux, uz))
-					if d < 620 then
-						local defID = UNIT_DEF_ID(unitID)
-						local kind = kindOf[defID]
-						local value = UnitCost(defID)
-						local urgency = (1 - hp / maxHP) * (1 + value / 500)
-						local score = urgency / (1 + d / 220)
-						if kind == "com" then score = score * 1.6 end
-						if not bestScore or score > bestScore then bestScore, best = score, unitID end
+			if hp and maxHP and maxHP > 0 then
+				local fraction = hp / maxHP
+				local claim = bot.repairClaims[unitID]
+				local claimFree = not claim or claim.expires <= frame or claim.builder == builder
+				if fraction < repairBelow and claimFree then
+					local ux, _, uz = UNIT_POS(unitID)
+					if ux then
+						local d = sqrt(Dist2(x, z, ux, uz))
+						if d < radius then
+							local defID = UNIT_DEF_ID(unitID)
+							local kind = kindOf[defID]
+							local cost = UnitCost(defID)
+							local damage = 1 - fraction
+							-- Repair scarce, expensive and strategically important assets first.
+							local valueWeight = 0.75 + min(2.2, cost / 520)
+							if kind == "com" then valueWeight = valueWeight * 2.0 end
+							if FACTORY_KINDS[kind] then valueWeight = valueWeight * 1.45 end
+							if kind == "def1" or kind == "def2" or kind == "def3"
+								or kind == "radar" or kind == "jammer" then valueWeight = valueWeight * 1.30 end
+							local repairWeight = 0.65 + min(1.0, builderStats.repairSpeed / 180)
+							local danger = VisibleEnemyValue(bot, ux, uz, 480)
+							local dangerPenalty = 1 + danger / 550
+							local score = (damage ^ 1.25) * valueWeight * repairWeight
+								/ ((1 + d / 260) * dangerPenalty)
+							if not bestScore or score > bestScore then
+								bestScore, best = score, unitID
+							end
+						end
 					end
 				end
 			end
 		end
 	end
 	return best
+end
+
+local function IssueRepair(bot, builder, target, frame)
+	if not target then return false end
+	if bot.repairOrders[builder] ~= target or IsIdle(builder) then
+		GIVE_ORDER(builder, CMD_REPAIR, { target }, {})
+		bot.repairOrders[builder] = target
+	end
+	bot.repairClaims[target] = { builder = builder, expires = frame + 1800 }
+	return true
+end
+
+local function PruneRepairClaims(bot, frame)
+	for target, claim in pairs(bot.repairClaims) do
+		local hp, maxHP = UNIT_HEALTH(target)
+		if frame >= claim.expires or not hp or not maxHP or maxHP <= 0 or hp / maxHP >= 0.97 then
+			bot.repairClaims[target] = nil
+		end
+	end
+	for builder, target in pairs(bot.repairOrders) do
+		local hp, maxHP = UNIT_HEALTH(target)
+		if not hp or not maxHP or maxHP <= 0 or hp / maxHP >= 0.97 then
+			bot.repairOrders[builder] = nil
+		end
+	end
+end
+
+local function NearestEnemyStartDistance(bot, x, z)
+	local best = 1000000000
+	for _, enemy in ipairs(bot.enemyStarts or {}) do
+		best = min(best, Dist2(x, z, enemy.x, enemy.z))
+	end
+	return sqrt(best)
+end
+
+local function FindDefenseAnchor(bot, teamUnits)
+	local bestX, bestZ, bestScore = bot.fx or bot.bx, bot.fz or bot.bz, -1
+	for _, unitID in ipairs(teamUnits) do
+		local kind = kindOf[UNIT_DEF_ID(unitID)]
+		if kind == "mex" or FACTORY_KINDS[kind] or kind == "heart" then
+			local x, _, z = UNIT_POS(unitID)
+			if x then
+				local nearbyDefense = 0
+				for _, otherID in ipairs(teamUnits) do
+					local otherKind = kindOf[UNIT_DEF_ID(otherID)]
+					if otherKind == "def1" or otherKind == "def2" or otherKind == "def3" then
+						local ox, _, oz = UNIT_POS(otherID)
+						if ox and Dist2(x, z, ox, oz) < 430 * 430 then
+							nearbyDefense = nearbyDefense + 1
+						end
+					end
+				end
+				local enemyDistance = NearestEnemyStartDistance(bot, x, z)
+				local visiblePressure = VisibleEnemyValue(bot, x, z, 850)
+				local strategic = kind == "mex" and 1.0 or 0.65
+				local exposure = 1 / (0.45 + enemyDistance / 1300)
+				local score = (strategic + exposure + visiblePressure / 550)
+					/ (1 + nearbyDefense * 1.8)
+				if score > bestScore then
+					bestScore, bestX, bestZ = score, x, z
+				end
+			end
+		end
+	end
+	return bestX, bestZ
+end
+
+local function StrategicAssetThreat(bot, teamUnits)
+	local worst = 0
+	for _, unitID in ipairs(teamUnits) do
+		local kind = kindOf[UNIT_DEF_ID(unitID)]
+		if kind == "mex" or FACTORY_KINDS[kind] or kind == "heart" then
+			local x, _, z = UNIT_POS(unitID)
+			if x then
+				local pressure = VisibleEnemyValue(bot, x, z, 850)
+				if pressure > worst then worst = pressure end
+			end
+		end
+	end
+	return worst
+end
+
+local function EnemyRadarPressure(bot)
+	local pressure = 0
+	for _, enemy in ipairs(bot.visibleEnemies or {}) do
+		local s = statsOf[enemy.def] or {}
+		if enemy.kind == "radar" or s.radarDistance >= 500 then
+			pressure = pressure + 1 + min(1.5, s.radarDistance / 1400)
+		end
+	end
+	return pressure
 end
 
 --------------------------------------------------------------------------------
@@ -743,6 +902,18 @@ local function DesiredFactories(bot, res)
 	return target
 end
 
+local function DesiredJammers(bot, frame, res)
+	local t2Factories = Count(bot, "fac2") + Count(bot, "fac3")
+	if t2Factories <= 0 or Total(bot, "con2") <= 0 then return 0 end
+	local radarPressure = EnemyRadarPressure(bot)
+	local goal = 0
+	if frame > 10500 and res.mi >= 8 then goal = 1 end
+	if radarPressure > 0 and frame > 9000 and res.mi >= 7 then goal = max(goal, 1) end
+	if frame > 23000 and res.mi >= 19 then goal = max(goal, 2) end
+	if frame > 35000 and res.mi >= 34 and radarPressure >= 1 then goal = max(goal, 3) end
+	return min(3, goal)
+end
+
 local function BuilderThink(bot, builder, frame, res, teamUnits, unitIndex)
 	local F = defsByFaction[bot.fac]
 	if not F then return end
@@ -752,25 +923,29 @@ local function BuilderThink(bot, builder, frame, res, teamUnits, unitIndex)
 	local solarN = Total(bot, "solar")
 	local factoryN = CountFactories(bot)
 	local emergency = VisibleEnemyValue(bot, bot.bx, bot.bz, 1300)
+	local assetThreat = StrategicAssetThreat(bot, teamUnits)
+	local defensiveThreat = max(emergency, assetThreat)
 
 	-- A threatened commander/builder should not continue walking into the fight.
 	local ownHP, ownMax = UNIT_HEALTH(builder)
-	if ownHP and ownMax and ownMax > 0 and ownHP / ownMax < 0.28 and emergency > 0 then
+	local builderThreat = VisibleEnemyValue(bot, x, z, 760)
+	if ownHP and ownMax and ownMax > 0 and ownHP / ownMax < 0.28 and builderThreat > 0 then
 		GIVE_ORDER(builder, CMD_MOVE, { bot.bx, Spring.GetGroundHeight(bot.bx, bot.bz), bot.bz }, {})
 		return
 	end
 
 	-- First factory is the hard opening prerequisite.
-	if factoryN == 0 and CanAffordBuilding(bot, "fac", res, 0.12, 0.12) then
+	if factoryN == 0 and F.fac and BuilderCanBuild(builder, F.fac)
+		and CanAffordBuilding(bot, "fac", res, 0.12, 0.12) then
 		local bx, by, bz = BuildSite(bot, F.fac, bot.bx + 210, bot.bz, 35, 250, false)
-		if bx then IssueBuilding(bot, builder, "fac", bx, by, bz); return end
+		if bx and IssueBuilding(bot, builder, "fac", bx, by, bz) then return end
 	end
 
-	-- Repair damaged high-value structures/units before spending on more infrastructure.
-	local repair = FindRepairTarget(bot, builder, teamUnits)
-	if repair then GIVE_ORDER(builder, CMD_REPAIR, { repair }, {}); return end
+	-- Builders repair critical structures and badly damaged units before expanding.
+	local repair = FindRepairTarget(bot, builder, teamUnits, frame, 720, 0.82)
+	if repair and IssueRepair(bot, builder, repair, frame) then return end
 
-	-- Reclaim energy-rich corpses/mushrooms when energy is under pressure.
+	-- Reclaim energy-rich corpses/mushrooms when the economy is under pressure.
 	if (res.e < res.es * 0.55 or res.eNet < -4) and F.support and (unitIndex == 1 or emergency > 0) then
 		if SendToReclaim(bot, builder, res, frame) then return end
 	end
@@ -778,76 +953,126 @@ local function BuilderThink(bot, builder, frame, res, teamUnits, unitIndex)
 	-- Metal expansion: choose unclaimed extractors across the map, with a danger penalty.
 	local mexGoal = DesiredMex(bot, frame, res)
 	local shouldExpand = mexN < mexGoal or res.mi < max(3, res.me * 0.88) or res.m < res.ms * 0.16
-	if shouldExpand and (mexN < 4 or frame - bot.lastMex >= 240 or res.m < res.ms * 0.22) then
+	if shouldExpand and (mexN < 4 or frame - bot.lastMex >= 240 or res.m < res.ms * 0.22)
+		and F.mex and BuilderCanBuild(builder, F.mex) then
 		local spot = FreeMetalSpot(bot, builder, frame)
 		if spot and CanAffordBuilding(bot, "mex", res, 0.18, 0.12) then
 			local y = Spring.GetGroundHeight(spot.x, spot.z)
-			spot.reservedUntil = frame + SPOT_CLAIM_FRAMES
-			bot.lastMex = frame
-			IssueBuilding(bot, builder, "mex", spot.x, y, spot.z)
-			return
+			if IssueBuilding(bot, builder, "mex", spot.x, y, spot.z) then
+				spot.reservedUntil = frame + SPOT_CLAIM_FRAMES
+				bot.lastMex = frame
+				return
+			end
 		end
 	end
 
 	-- Energy: increase generation when stores/income indicate a real deficit.
 	local solarGoal = DesiredSolar(bot, res)
-	if solarN < solarGoal and CanAffordBuilding(bot, "solar", res, 0.15, 0.12) then
+	if solarN < solarGoal and F.solar and BuilderCanBuild(builder, F.solar)
+		and CanAffordBuilding(bot, "solar", res, 0.15, 0.12) then
 		local sx, sy, sz = BuildSite(bot, F.solar, bot.bx, bot.bz, 50, 440, false)
-		if sx then IssueBuilding(bot, builder, "solar", sx, sy, sz); return end
+		if sx and IssueBuilding(bot, builder, "solar", sx, sy, sz) then return end
 	end
 
 	-- High-yield advanced energy after the initial economy is safe.
 	local heartGoal = frame > 9000 and (res.mi > 6 and 2 or 1) or 0
-	if Total(bot, "heart") < heartGoal and res.m > 420 and res.e > res.es * 0.28
+	if Total(bot, "heart") < heartGoal and F.heart and BuilderCanBuild(builder, F.heart)
+		and res.m > 420 and res.e > res.es * 0.28
 		and CanAffordBuilding(bot, "heart", res, 0.30, 0.25) then
 		local hx, hy, hz = BuildSite(bot, F.heart, bot.bx - 90, bot.bz, 55, 390, false)
-		if hx then IssueBuilding(bot, builder, "heart", hx, hy, hz); return end
+		if hx and IssueBuilding(bot, builder, "heart", hx, hy, hz) then return end
 	end
 
-	-- Radar early enough to support scouting and artillery targeting.
-	if Total(bot, "radar") < 1 and mexN >= 2 and CanAffordBuilding(bot, "radar", res, 0.25, 0.20) then
+	-- Radar provides scouting and counter-battery information.
+	if Total(bot, "radar") < 1 and mexN >= 2 and F.radar and BuilderCanBuild(builder, F.radar)
+		and CanAffordBuilding(bot, "radar", res, 0.25, 0.20) then
 		local rx, ry, rz = BuildSite(bot, F.radar, bot.bx + 260, bot.bz, 40, 320, false)
-		if rx then IssueBuilding(bot, builder, "radar", rx, ry, rz); return end
+		if rx and IssueBuilding(bot, builder, "radar", rx, ry, rz) then return end
 	end
 
 	-- Add storage only when resources are actually approaching their caps.
-	if Total(bot, "store") < 2 and ((res.m > res.ms * 0.82) or (res.e > res.es * 0.88))
+	if Total(bot, "store") < 2 and F.store and BuilderCanBuild(builder, F.store)
+		and ((res.m > res.ms * 0.82) or (res.e > res.es * 0.88))
 		and CanAffordBuilding(bot, "store", res, 0.20, 0.15) then
 		local tx, ty, tz = BuildSite(bot, F.store, bot.bx, bot.bz, 65, 360, false)
-		if tx then IssueBuilding(bot, builder, "store", tx, ty, tz); return end
+		if tx and IssueBuilding(bot, builder, "store", tx, ty, tz) then return end
 	end
 
-	-- Defensive structures respond to actual enemy pressure rather than a fixed turret quota.
+	-- Light defence protects exposed mexes and the home approach.
 	local def1Goal = 0
-	if emergency > 0 then def1Goal = min(5, 1 + floor(emergency / 650))
-	elseif frame > 5400 and mexN >= 6 then def1Goal = 1 + floor(mexN / 10) end
-	if Total(bot, "def1") < def1Goal and res.m > 160 and CanAffordBuilding(bot, "def1", res, 0.25, 0.20) then
-		local ox, oz = bot.fx, bot.fz
-		if emergency == 0 then ox, oz = x, z end
-		local dx, dy, dz = BuildSite(bot, F.def1, ox, oz, 35, 230, true)
-		if dx then IssueBuilding(bot, builder, "def1", dx, dy, dz); return end
+	if defensiveThreat > 0 then
+		def1Goal = min(5, 1 + floor(defensiveThreat / 600))
+	elseif frame > 5400 and mexN >= 6 then
+		def1Goal = min(6, 1 + floor(mexN / 8))
 	end
-	local def2Goal = (frame > 13500 and (res.mi > 10 or emergency > 1400)) and 1 or 0
-	if Total(bot, "def2") < def2Goal and res.m > 650 and CanAffordBuilding(bot, "def2", res, 0.30, 0.25) then
-		local dx, dy, dz = BuildSite(bot, F.def2, bot.fx, bot.fz, 60, 340, true)
-		if dx then IssueBuilding(bot, builder, "def2", dx, dy, dz); return end
+	if Total(bot, "def1") < def1Goal and F.def1 and BuilderCanBuild(builder, F.def1)
+		and res.m > 160 and CanAffordBuilding(bot, "def1", res, 0.25, 0.20) then
+		local ox, oz
+		if emergency > 0 then ox, oz = bot.bx, bot.bz
+		else ox, oz = FindDefenseAnchor(bot, teamUnits) end
+		local dx, dy, dz = BuildSite(bot, F.def1, ox, oz, 70, 190, true, teamUnits, "def1", 260)
+		if dx and IssueBuilding(bot, builder, "def1", dx, dy, dz) then return end
+	end
+
+	-- T2 radar jammers. Every faction has its own jammer; all are built by its
+	-- T2 constructor. Keep enough energy income and storage to pay their upkeep.
+	local jammerGoal = DesiredJammers(bot, frame, res)
+	local jammerDef = F.jammer
+	local jammerStats = jammerDef and statsOf[jammerDef] or {}
+	local jammerUpkeep = jammerStats.energyUpkeep or 0
+	local jammerEnergyReserve = max(500, jammerUpkeep * 50, res.es * 0.20)
+	local jammerEnergyIncome = max(5, jammerUpkeep * 0.60)
+	if jammerGoal > Total(bot, "jammer") and jammerDef and BuilderCanBuild(builder, jammerDef)
+		and res.m > max(260, (jammerStats.metal or 0) * 0.75)
+		and res.e > jammerEnergyReserve and res.eNet > jammerEnergyIncome
+		and (bot.energyStress or 0) < 0.60 then
+		local jx, jy, jz = BuildSite(bot, jammerDef, bot.fx, bot.fz, 90, 280, true,
+			teamUnits, "jammer", 900)
+		if jx and IssueBuilding(bot, builder, "jammer", jx, jy, jz) then
+			bot.lastJammer = frame
+			return
+		end
+	end
+
+	-- Conventional heavy guns are a T2-constructor job, not a failed T1 order.
+	local t2Factories = Count(bot, "fac2") + Count(bot, "fac3")
+	local def2Goal = 0
+	if t2Factories > 0 and frame > 13500 and (res.mi > 10 or defensiveThreat > 1400) then def2Goal = 1 end
+	if t2Factories > 0 and frame > 27000 and res.mi > 27 then def2Goal = max(def2Goal, 2) end
+	if Total(bot, "def2") < def2Goal and F.def2 and BuilderCanBuild(builder, F.def2)
+		and res.m > 650 and CanAffordBuilding(bot, "def2", res, 0.30, 0.25) then
+		local ox, oz = FindDefenseAnchor(bot, teamUnits)
+		local dx, dy, dz = BuildSite(bot, F.def2, ox, oz, 90, 250, true, teamUnits, "def2", 420)
+		if dx and IssueBuilding(bot, builder, "def2", dx, dy, dz) then return end
+	end
+
+	-- Special T2 burrowing towers (def3) are expensive; add them when the
+	-- economy can support layered perimeter defence.
+	local def3Goal = 0
+	if t2Factories > 0 and frame > 18500 and mexN >= 7 and res.mi >= 15 then def3Goal = 1 end
+	if t2Factories > 0 and frame > 33000 and res.mi >= 30 then def3Goal = max(def3Goal, 2) end
+	if defensiveThreat > 1900 and t2Factories > 0 and res.mi >= 12 then def3Goal = max(def3Goal, 1) end
+	if Total(bot, "def3") < def3Goal and F.def3 and BuilderCanBuild(builder, F.def3)
+		and res.m > 1050 and CanAffordBuilding(bot, "def3", res, 0.35, 0.30) then
+		local ox, oz = FindDefenseAnchor(bot, teamUnits)
+		local dx, dy, dz = BuildSite(bot, F.def3, ox, oz, 110, 300, true, teamUnits, "def3", 620)
+		if dx and IssueBuilding(bot, builder, "def3", dx, dy, dz) then return end
 	end
 
 	-- Parallel factories are a response to income, not a hard-coded minute mark.
 	local factoryGoal = DesiredFactories(bot, res)
-	if factoryN < factoryGoal and mexN >= 5 and res.m > 620 and res.e > res.es * 0.25
+	if factoryN < factoryGoal and mexN >= 5 and F.fac and BuilderCanBuild(builder, F.fac)
+		and res.m > 620 and res.e > res.es * 0.25
 		and CanAffordBuilding(bot, "fac", res, 0.35, 0.30) then
 		local side = (random() < 0.5) and -1 or 1
 		local fx, fy, fz = BuildSite(bot, F.fac, bot.bx + 300, bot.bz + side * 230, 60, 330, false)
-		if fx then IssueBuilding(bot, builder, "fac", fx, fy, fz); return end
+		if fx and IssueBuilding(bot, builder, "fac", fx, fy, fz) then return end
 	end
 
-	-- Spend high metal floats on additional build power when it will be used.
-	local builderCount = Count(bot, "com") + Total(bot, "con")
+	-- Keep construction capacity aligned with income and time.
+	local builderCount = Count(bot, "com") + Total(bot, "con") + Total(bot, "con2")
 	local builderGoal = DesiredBuilders(bot, frame, res)
 	if builderCount < builderGoal and res.m > 300 and factoryN > 0 then
-		-- A builder is produced by a factory; keep this builder available for
-		-- repairs/expansion instead of trying to build constructors from a builder.
 		bot.wantConstructor = true
 	end
 
@@ -1056,6 +1281,15 @@ local function PickCombatUnit(bot, factory, frame, res, units)
 	return candidates[#candidates].def, candidates[#candidates].kind
 end
 
+local function DesiredAdvancedBuilders(bot, frame, res)
+	local t2Factories = Count(bot, "fac2") + Count(bot, "fac3")
+	if t2Factories <= 0 or frame < 11000 or res.mi < 8 then return 0 end
+	local goal = 1
+	if frame > 23000 and res.mi >= 20 then goal = 2 end
+	if frame > 36000 and res.mi >= 38 then goal = 3 end
+	return min(3, goal)
+end
+
 local function FactoryThink(bot, factory, frame, res, units, armyValue)
 	if GG.VB_FactoryBusy and GG.VB_FactoryBusy(factory) then return end
 	if MaybeUpgrade(bot, factory, frame, res, armyValue) then return end
@@ -1065,8 +1299,25 @@ local function FactoryThink(bot, factory, frame, res, units, armyValue)
 	local queueLimit = (bot.spendMul > 1.25 and 3 or 2)
 	if queue >= queueLimit then return end
 
+	local factoryKind = kindOf[UNIT_DEF_ID(factory)] or "fac"
+	local factoryTier = factoryKind == "fac3" and 3 or (factoryKind == "fac2" and 2 or 1)
+
+	-- T2 constructors unlock the entire advanced structure set: heavy guns,
+	-- burrowing towers and each faction's radar jammer.
+	if factoryTier >= 2 then
+		local advancedGoal = DesiredAdvancedBuilders(bot, frame, res)
+		local advancedDef = defsByFaction[bot.fac] and defsByFaction[bot.fac].con2
+		if advancedDef and Total(bot, "con2") < advancedGoal and CanFactoryBuild(factory, advancedDef)
+			and res.m > max(350, UnitCost(advancedDef) * 0.85)
+			and res.e > 260 and res.eNet > -5 then
+			GIVE_ORDER(factory, -advancedDef, {}, {})
+			NoteBuild(bot, "con2")
+			return
+		end
+	end
+
 	local builderGoal = DesiredBuilders(bot, frame, res)
-	local builders = Count(bot, "com") + Total(bot, "con")
+	local builders = Count(bot, "com") + Total(bot, "con") + Total(bot, "con2")
 	if builders < builderGoal and res.m > 95 and res.e > 120 then
 		local conDef = defsByFaction[bot.fac] and defsByFaction[bot.fac].con
 		if conDef and CanFactoryBuild(factory, conDef) then
@@ -1161,9 +1412,11 @@ local function LocalThreat(bot, x, z, radius)
 		local d2 = Dist2(x, z, enemy.x, enemy.z)
 		if d2 < r2 then
 			local role = RoleOf(enemy.kind)
-			if role or enemy.kind == "com" then
+			local kind = enemy.kind
+			if role or kind == "com" or kind == "def1" or kind == "def2" or kind == "def3" then
 				local d = sqrt(max(1, d2))
-				danger = danger + max(35, enemy.cost) / (1 + d / 260)
+				local structureScale = (kind == "def1" and 0.35) or ((kind == "def2" or kind == "def3") and 0.70) or 1
+				danger = danger + max(35, enemy.cost * structureScale) / (1 + d / 260)
 				if not nearest or d < nearest.d then nearest = { id = enemy.id, x = enemy.x, y = enemy.y, z = enemy.z, d = d } end
 			end
 		end
@@ -1311,16 +1564,26 @@ local function SupportThink(bot, supports, units, res, frame)
 		end
 	end
 	for _, unitID in ipairs(supports) do
-		if IsIdle(unitID) then
-			local defID = UNIT_DEF_ID(unitID)
-			local s = statsOf[defID] or {}
-			local canReclaim = s.canReclaim
-			if canReclaim and (res.e < res.es * 0.70 or res.eNet < -2) then
-				if not SendToReclaim(bot, unitID, res, frame) then
-					if anchor then GIVE_ORDER(unitID, CMD_GUARD, { anchor }, {}) end
+		local defID = UNIT_DEF_ID(unitID)
+		local s = statsOf[defID] or {}
+		local repairTarget
+		if s.canRepair then
+			-- Support units constantly reassess local damage, even while guarding.
+			-- A repair order may therefore interrupt a passive guard order.
+			repairTarget = FindRepairTarget(bot, unitID, units, frame, 900, 0.94)
+		end
+		if repairTarget then
+			IssueRepair(bot, unitID, repairTarget, frame)
+		else
+			bot.repairOrders[unitID] = nil
+			if IsIdle(unitID) then
+				if s.canReclaim and (res.e < res.es * 0.70 or res.eNet < -2) then
+					if not SendToReclaim(bot, unitID, res, frame) and anchor then
+						GIVE_ORDER(unitID, CMD_GUARD, { anchor }, {})
+					end
+				elseif anchor then
+					GIVE_ORDER(unitID, CMD_GUARD, { anchor }, {})
 				end
-			elseif anchor then
-				GIVE_ORDER(unitID, CMD_GUARD, { anchor }, {})
 			end
 		end
 	end
@@ -1395,7 +1658,18 @@ function gadget:UnitCreated(unitID, unitDefID, unitTeam)
 end
 
 function gadget:UnitDestroyed(unitID, unitDefID, unitTeam, attackerID, attackerDefID, attackerTeam)
-	for _, bot in pairs(bots) do bot.retreat[unitID] = nil end
+	for _, bot in pairs(bots) do
+		bot.retreat[unitID] = nil
+		bot.repairClaims[unitID] = nil
+		bot.repairOrders[unitID] = nil
+		-- A destroyed repairer must not leave a 60-second claim on its target.
+		for target, claim in pairs(bot.repairClaims) do
+			if claim.builder == unitID then bot.repairClaims[target] = nil end
+		end
+		for builder, target in pairs(bot.repairOrders) do
+			if target == unitID then bot.repairOrders[builder] = nil end
+		end
+	end
 	local cost = UnitCost(unitDefID)
 	if cost <= 0 then return end
 	local victim = bots[unitTeam]
@@ -1427,6 +1701,7 @@ function gadget:GameFrame(frame)
 	for teamID, bot in pairs(bots) do
 		local units = TEAM_UNITS(teamID) or {}
 		PrunePending(bot, frame)
+		PruneRepairClaims(bot, frame)
 		if not bot.fac then
 			for _, unitID in ipairs(units) do
 				local faction = factionOf[UNIT_DEF_ID(unitID)]

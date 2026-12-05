@@ -1,6 +1,6 @@
 [GAME]
 {
-	GameType=Voidborn 0.29;
+	GameType=Voidborn 0.32;
 	MapName=LLM FFA 1;
 	IsHost=1;
 	HostIP=127.0.0.1;

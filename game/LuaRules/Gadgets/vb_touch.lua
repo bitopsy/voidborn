@@ -41,6 +41,12 @@ local kamis = {}         -- unitID -> true (living kamikazes)
 local gripped = {}       -- unitID -> frame the grip ends
 
 function gadget:Initialize()
+	-- published for the faction guide widget (vb_faction_primer.lua), so the numbers it shows are the numbers used here
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_touch_bonus", TOUCH_BONUS, { public = true }) end
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_touch_near", TOUCH_NEAR, { public = true }) end
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_grip_bonus", GRIP_BONUS, { public = true }) end
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_kami_scale", KAMI_SCALE, { public = true }) end
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_touch_reach", TOUCH_REACH, { public = true }) end
 	for id, wd in pairs(WeaponDefs) do
 		local cp = wd.customParams
 		if cp and (cp.vb_touch == "1" or cp.vb_touch == "true") then touchW[id] = tonumber(wd.range) or 0 end

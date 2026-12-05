@@ -23,7 +23,7 @@ end
 local vsx, vsy = Spring.GetViewGeometry()
 local px, py = 40, 40
 local scale = 1.0
-local closed = false
+local closed = true     -- starts hidden every match; /vbsettings opens it
 local drag, scaling, dragSlider = nil, nil, nil
 
 -- the defaults of the gadget (LuaRules/Gadgets/vb_experience.lua)
@@ -104,7 +104,7 @@ function widget:SetConfigData(d)
 	if not d then return end
 	if d.px then px, py = d.px, d.py end
 	if d.scale then scale = Clamp(d.scale, 0.6, 2.0) end
-	if d.closed ~= nil then closed = d.closed end
+	-- (closed is deliberately not restored: the panel always starts hidden)
 end
 function widget:ViewResize(w, h) vsx, vsy = w, h end
 

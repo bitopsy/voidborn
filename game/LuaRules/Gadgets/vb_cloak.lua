@@ -76,6 +76,9 @@ end
 GG.VBCloak = { Off = function(uid) if cloaked[uid] then SetCloak(uid, false) end end }
 
 function gadget:Initialize()
+	-- published for the faction guide widget (vb_faction_primer.lua), so the numbers it shows are the numbers used here
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_hear_on", HEAR_ON and 1 or 0, { public = true }) end
+	if Spring.SetGameRulesParam then Spring.SetGameRulesParam("vb_fx_hear_lockout", HEARD_LOCKOUT / FPS, { public = true }) end
 	for defID, ud in pairs(UnitDefs) do
 		local kind = ud.customParams and ud.customParams.kind
 		if COST_BY_KIND[kind] then cloakCost[defID] = COST_BY_KIND[kind] end

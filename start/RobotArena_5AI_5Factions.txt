@@ -1,6 +1,6 @@
 [GAME]
 {
-	GameType=Voidborn 0.29;
+	GameType=Voidborn 0.32;
 	MapName=Robot Arena FFA;
 	IsHost=1;
 	HostIP=127.0.0.1;

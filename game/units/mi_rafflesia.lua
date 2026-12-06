@@ -3,7 +3,7 @@ return {
 	mi_rafflesia = {
 		name = "Rafflesia",
 	script = "mi_rafflesia.lua",
-		description = "T3 Heavy - a carrion flower the size of a hill; a ray of rot, spore arcs, a putrid mortar and a storm of spore rockets",
+		description = "T3 Heavy - a carrion flower the size of a hill with four trumpets; a ray of rot, spore arcs, a putrid mortar and a storm of spore rockets",
 		objectName = "mi_rafflesia.s3o",
 		buildPic = "mi_rafflesia.png",
 		maxDamage = 100500,

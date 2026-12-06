@@ -3,7 +3,7 @@ return {
 	ha_atlas = {
 		name = "Atlas",
 	script = "ha_atlas.lua",
-		description = "T3 Heavy - the Hecatoncheir with the sky on its hands; short-armed, it hits hardest when everything is already in its grip",
+		description = "T3 Heavy - the Hecatoncheir with the sky on its hands: five tiers of arms and sixty hands; short-armed, it hits hardest when everything is already in its grip",
 		objectName = "ha_atlas.s3o",
 		buildPic = "ha_atlas.png",
 		maxDamage = 117900,

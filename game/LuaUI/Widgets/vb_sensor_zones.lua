@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Voidborn Sensor Zones",
-		desc      = "Radar (green) and jammer (red) reach overlays. Selected: full-surface tint with sonar rings, matrix code rain, grid and sweep. Unselected: soft diffuse tint. Chromatic-aberration bleeding edges. /vbszones toggles it.",
+		desc      = "Radar (green) and jammer (red) reach overlays. Selected: full-surface tint with sonar rings, matrix code rain, grid and sweep (animation at half opacity). Radar/jammer buildings are not picked up by box/group selections. Unselected: soft diffuse tint. Chromatic-aberration bleeding edges. /vbszones toggles it.",
 		author    = "Voidborn",
 		date      = "2026",
 		license   = "GPL",
@@ -20,6 +20,8 @@ local FADE_IN_SEL    = 0.7   -- seconds for the selected effects to fade IN when
 local FADE_OUT_SEL   = 1.2   -- seconds for them to fade back out to the soft unselected look
 local FADE_POWER     = 0.5   -- seconds for the whole overlay to fade when the sensor goes on / off
 local MAX_REBUILDS  = 1        -- mesh rebuilds per Update frame (keeps frame time flat)
+local SEL_ANIM_OPACITY = 0.5   -- opacity of the selected-state animation (rings, rain, grid, sweep, static); 1.0 = old look, 0.5 = twice as transparent
+local KEEP_SENSORS_OUT = true  -- radar / jammer buildings are not picked up by box / group / select-all (click them to select)
 
 -- ---------------------------------------------------------------------------------------------
 -- callins
@@ -154,7 +156,7 @@ local fsSrc = [[
 		              + hot * rings * 0.80
 		              + col * sweep * 0.55
 		              + hot * stat * 0.70)
-		             * inside * (0.55 + 0.45 * d0) * sel;
+		             * inside * (0.55 + 0.45 * d0) * sel * SEL_ANIM_OPACITY;
 
 		// ---------- chromatic-aberration bleeding edge ----------
 		float ab   = 0.012 + 0.008 * sel + 0.006 * kind;   // channel separation
@@ -363,7 +365,8 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget(self)
 		return
 	end
-	shader = gl.CreateShader({ vertex = vsSrc, fragment = fsSrc })
+	local fsFinal = fsSrc:gsub("SEL_ANIM_OPACITY", string.format("%.3f", SEL_ANIM_OPACITY))
+	shader = gl.CreateShader({ vertex = vsSrc, fragment = fsFinal })
 	if not shader then
 		Spring.Echo("[VB] sensor zones shader failed:\n" .. tostring(gl.GetShaderLog()))
 		widgetHandler:RemoveWidget(self)
@@ -396,12 +399,64 @@ function widget:Shutdown()
 end
 
 -- ---------------------------------------------------------------------------------------------
+-- selection filter: radar / jammer buildings are left out of box / group / select-all selections.
+-- They stay selectable by clicking them (alone, or shift/ctrl-click to add one to a selection), and a
+-- selection made of nothing but sensors (box around only a radar) is kept as it is.
+local sensorDefCache = {}
+local function IsSensorDef(defID)
+	local c = sensorDefCache[defID]
+	if c == nil then
+		local a, b = ZoneKinds(UnitDefs[defID or -1])
+		c = (a or b) and true or false
+		sensorDefCache[defID] = c
+	end
+	return c
+end
+
+local prevSel = {}     -- unitID -> true, the selection as of the last Update
+
+local function FilterSelection(sel)
+	local same = (#sel == (prevSel.n or 0))
+	if same then
+		for i = 1, #sel do if not prevSel[sel[i]] then same = false break end end
+	end
+	if same then return sel end
+
+	local keep, added, addedSensors, others = {}, 0, {}, 0
+	for i = 1, #sel do
+		local u = sel[i]
+		local sensor = IsSensorDef(spGetUnitDefID(u))
+		if not sensor then others = others + 1 end
+		if not prevSel[u] then
+			added = added + 1
+			if sensor then addedSensors[#addedSensors + 1] = u end
+		end
+	end
+
+	local result = sel
+	if KEEP_SENSORS_OUT and #addedSensors > 0 and others > 0 and added > 1 then
+		-- several units were added at once (box / group / select-all) and some are sensors: drop the new sensors
+		local drop = {}
+		for i = 1, #addedSensors do drop[addedSensors[i]] = true end
+		for i = 1, #sel do if not drop[sel[i]] then keep[#keep + 1] = sel[i] end end
+		if #keep > 0 then
+			Spring.SelectUnitArray(keep)
+			result = keep
+		end
+	end
+
+	prevSel = { n = #result }
+	for i = 1, #result do prevSel[result[i]] = true end
+	return result
+end
+
+-- ---------------------------------------------------------------------------------------------
 -- update: animation time, selection fade, mesh maintenance
 function widget:Update(dt)
 	time = time + dt
 
 	selSet = {}
-	local sel = spGetSelectedUnits()
+	local sel = FilterSelection(spGetSelectedUnits())
 	for i = 1, #sel do selSet[sel[i]] = true end
 
 	for _, z in pairs(zones) do

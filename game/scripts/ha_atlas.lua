@@ -3,10 +3,10 @@ local base = piece 'base'
 local crown = piece 'crown'
 local head = piece 'head'
 local muzzle = piece 'muzzle'
-local rings = piece 'rings'
+local arms2 = piece 'arms2'
 local SIG_AIM = {2, 4, 8, 16}
 function script.Create()
-	Spin(rings, y_axis, math.rad(25))
+	Spin(arms2, y_axis, math.rad(-14))
 	Spin(crown, y_axis, math.rad(24))
 end
 function script.AimWeapon1(heading, pitch)

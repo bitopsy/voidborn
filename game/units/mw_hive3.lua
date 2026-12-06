@@ -50,7 +50,7 @@ return {
 		buildDistance = 100,
 		canAssist = false,
 		canReclaim = false,
-		buildOptions = { "mw_weaver", "mw_skitter", "mw_gnasher", "mw_ravager", "mw_spitter", "mw_nurse", "mw_leviathan", "mw_shear", "mw_warmaw", "mw_rupturer", "mw_midwife", "mw_devourer", "mw_loom", "mw_dreadmaw" },
+		buildOptions = { "mw_weaver", "mw_skitter", "mw_gnasher", "mw_ravager", "mw_spitter", "mw_nurse", "mw_leviathan", "mw_shear", "mw_warmaw", "mw_rupturer", "mw_midwife", "mw_devourer", "mw_loom", "mw_dreadmaw", "mw_matriarch" },
 		yardMap = "oooooooooooooooooooooooooooooooooooo",
 		onoffable = true,
 		activateWhenBuilt = true,

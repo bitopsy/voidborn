@@ -3,7 +3,7 @@ return {
 	mw_dreadmaw = {
 		name = "Dreadmaw",
 	script = "mw_dreadmaw.lua",
-		description = "T3 Heavy - a world-eater with a second ring of fangs; it drowns a front in acid, arcs and a swarm of spore rockets",
+		description = "T3 Heavy - a four-headed world-eater: three more maws on arched necks; it drowns a front in acid, arcs and a swarm of spore rockets",
 		objectName = "mw_dreadmaw.s3o",
 		buildPic = "mw_dreadmaw.png",
 		maxDamage = 96300,

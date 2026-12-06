@@ -36,7 +36,7 @@ return {
 		canMove = true,
 		canFly = true,
 		hoverAttack = true,
-		cruiseAlt = 45,
+		cruiseAlt = 100,
 		maxVelocity = 1.7,
 		acceleration = 0.0659,
 		brakeRate = 0.25,

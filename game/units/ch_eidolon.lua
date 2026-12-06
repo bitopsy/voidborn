@@ -3,7 +3,7 @@ return {
 	ch_eidolon = {
 		name = "Eidolon",
 	script = "ch_eidolon.lua",
-		description = "T3 Heavy - the Panopticon's ghost: two crowns of eyes, a sight that burns for seconds and a lance that reaches across the rift",
+		description = "T3 Heavy - the Panopticon's ghost: four great eyes on stalks that watch every side, a sight that burns for seconds and a lance that reaches across the rift",
 		objectName = "ch_eidolon.s3o",
 		buildPic = "ch_eidolon.png",
 		maxDamage = 90000,

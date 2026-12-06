@@ -202,6 +202,10 @@ local function HandleSpawn(spec, playerID)
 		Say("unknown base unit '" .. tostring(spec.base) .. "'. Use a unit name such as ch_hoplite or mw_leviathan (try /vbbases).")
 		return
 	end
+	if ud.customParams and ud.customParams.iscommander == "true" and not Spring.IsCheatingEnabled() then
+		Say("the unit forge cannot make commanders (a T3 lab builds them)")
+		return
+	end
 	local luaFn
 	if spec.lua then
 		local err

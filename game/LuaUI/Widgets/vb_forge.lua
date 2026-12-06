@@ -99,7 +99,8 @@ local function UnitItems()
 		if type(id) == "number" and ud.customParams and ud.customParams.faction then any = true; break end
 	end
 	for id, ud in pairs(UnitDefs) do
-		if type(id) == "number" and (not any or (ud.customParams and ud.customParams.faction)) then
+		if type(id) == "number" and (not any or (ud.customParams and ud.customParams.faction))
+			and not (ud.customParams and ud.customParams.iscommander == "true") then
 			list[#list + 1] = { id = id, name = ud.name, texture = "#" .. id, label = ud.name:sub(1, 4),
 				tip = (ud.humanName or ud.name) .. "  (" .. ud.name .. ")" }
 		end
@@ -285,6 +286,11 @@ local function BuildSpec()
 end
 
 local function BaseOk()
+	local bud = spec.base and UnitDefNames[spec.base]
+	if bud and bud.customParams and bud.customParams.iscommander == "true" then
+		status = "commanders cannot be a base unit"; Snd("ui_close", 0.5)
+		return false
+	end
 	if not spec.base or spec.base == "" or not UnitDefNames[spec.base] then
 		status = "pick a base unit first (BASE tab)"; Snd("ui_close", 0.5)
 		return false

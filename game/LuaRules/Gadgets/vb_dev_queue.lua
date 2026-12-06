@@ -120,6 +120,12 @@ local function Publish(teamID)
 		parts[i] = string.format("%s|%d|%d|%s|%d", e.tid, e.n, math.floor(e.prog * 1000 + 0.5), e.hold and "h" or e.state, e.line or 0)
 	end
 	Spring.SetTeamRulesParam(teamID, "vbq", table.concat(parts, ";"), { allied = true })
+	-- the unit def behind every entry (tid=base;...), read by vb_labfx.lua to show the unit that is being produced
+	local bases = {}
+	for _, e in ipairs(q) do
+		if e.spec and e.spec.base then bases[#bases + 1] = tostring(e.tid) .. "=" .. tostring(e.spec.base) end
+	end
+	Spring.SetTeamRulesParam(teamID, "vbqb", table.concat(bases, ";"), { allied = true })
 	dirty[teamID] = nil
 end
 
@@ -279,7 +285,12 @@ local function Add(teamID, playerID, spec, n)
 		spec = { id = tid, base = spec.base, plain = 1, fac = fac }
 		line = fac
 	else
-		-- a forge design: the player has to be allowed to use the forge, and only cheaters may run lua=
+		-- a forge design: commanders can never be a base (they are only built, as stock units, in a T3 lab)
+		if ud.customParams and ud.customParams.iscommander == "true" then
+			Spring.SendMessageToPlayer(playerID, "[VB] the unit forge cannot make commanders")
+			return
+		end
+		-- the player has to be allowed to use the forge, and only cheaters may run lua=
 		if not (GG.VB_ForgeAllowed and GG.VB_ForgeAllowed(playerID)) then
 			Spring.SendMessageToPlayer(playerID, "[VB] the unit forge is switched off in this game (modoption vb_forge)")
 			return

@@ -3,7 +3,7 @@ return {
 	ty_carillon = {
 		name = "Carillon",
 	script = "ty_carillon.lua",
-		description = "T3 Heavy - a tower of bells in a ring of bells; one long toll, a storm of static and a knell that flattens a whole squad",
+		description = "T3 Heavy - a tower of bells crowned with five horns; one long toll, a storm of static and a knell that flattens a whole squad",
 		objectName = "ty_carillon.s3o",
 		buildPic = "ty_carillon.png",
 		maxDamage = 88000,

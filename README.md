@@ -7,7 +7,7 @@ A free, open-source 3D space RTS for the Spring/Recoil engine, in the Total Anni
 ## Play
 
 1. **Easiest:** the [Voidborn page on the Coilbox hub](https://hub.coilbox.org/games/VB) has the game, the map and the running servers, for single player and multiplayer alike.
-2. **Launcher:** grab the pre-compiled launcher for Linux or Windows from the [latest release](https://github.com/bitopsy/voidborn/releases/latest).
+2. **Launcher:** grab the pre-compiled launcher for Linux, Windows, or macOS (ARM64) from the [latest release](https://github.com/bitopsy/voidborn/releases/latest).
 3. **By hand:** put `voidborn.sdz` in the `games/` folder and `voidborn_rift.sd7` in the `maps/` folder of your Spring data directory, then start the engine with a start script:
 
 ```

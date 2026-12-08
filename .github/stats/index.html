@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Voidborn stats</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   :root{
@@ -33,6 +34,19 @@
   .assets{color:var(--dim);font-size:12px}
   .note{color:var(--dim);font-size:13px;margin-top:8px}
   .wrap{overflow-x:auto}
+  .dl-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+  .dl-head h2{margin:0}
+  .dl-head a{color:var(--teal)}
+  .os-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:32px}
+  .os{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+  .os.mine{border-color:var(--teal)}
+  .os .ico{font-size:32px;color:var(--teal);margin-bottom:6px}
+  .os .name{font-family:Georgia,serif;font-size:19px}
+  .os .hint{color:var(--teal);font-size:13px}
+  .btn{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 12px;margin-top:8px;
+       border:1px solid var(--line);border-radius:5px;color:var(--text);text-decoration:none;background:#0e1b21}
+  .btn:hover,.btn:focus-visible{border-color:var(--teal);outline:none}
+  .btn small{color:var(--dim);white-space:nowrap}
   @media(max-width:520px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -40,6 +54,9 @@
 <main>
   <h1>Voidborn</h1>
   <p class="sub" id="sub">Loading…</p>
+  <div class="dl-head"><h2>Latest release</h2><span id="relMeta" class="sub" style="margin:0"></span></div>
+  <div class="os-grid" id="latest"><p class="note">Loading latest release…</p></div>
+
   <div class="kpis" id="kpis"></div>
 
   <h2>Downloads</h2>
@@ -78,6 +95,67 @@ const $ = s => document.querySelector(s);
 const sum = a => a.reduce((x, y) => x + y, 0);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mk = (id, cfg) => new Chart($(id), cfg);
+
+
+const OS = {
+  windows: {name: "Windows", icon: "fa-brands fa-windows"},
+  mac:     {name: "macOS",   icon: "fa-brands fa-apple"},
+  linux:   {name: "Linux",   icon: "fa-brands fa-linux"},
+  other:   {name: "Other files", icon: "fa-solid fa-box-archive"}
+};
+function classify(name) {
+  const n = name.toLowerCase();
+  if (/\.(sha256|sha512|md5|sig|asc|txt|json|ya?ml|sbom)$/.test(n)) return null;       // checksums etc.
+  if (/\.(dmg|pkg)$|mac(os)?|osx|darwin/.test(n)) return "mac";                          // before "win": darwin contains "win"
+  if (/\.(exe|msi|msix)$|(^|[^a-z])win(dows)?(32|64)?([^a-z]|$)/.test(n)) return "windows";
+  if (/\.(appimage|deb|rpm|snap|flatpak)$|linux/.test(n)) return "linux";
+  return "other";
+}
+const archOf = n => /arm64|aarch64/i.test(n) ? "ARM64" : /universal/i.test(n) ? "universal" : /x86[_-]?64|x64|amd64/i.test(n) ? "x64" : "";
+const extOf = n => (n.match(/\.(tar\.(gz|xz|bz2)|[a-z0-9]+)$/i) || [""])[0];
+const mb = b => (b / 1048576).toFixed(1) + " MB";
+
+async function latestRelease() {
+  const api = "https://api.github.com/repos/bitopsy/voidborn/";
+  let r = await fetch(api + "releases/latest");
+  if (r.status === 404) {                       // no stable release: fall back to newest, even if pre-release
+    r = await fetch(api + "releases?per_page=1");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const a = await r.json(); if (!a.length) throw new Error("no releases yet");
+    return a[0];
+  }
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+
+async function showLatest() {
+  const box = $("#latest");
+  try {
+    const rel = await latestRelease();
+    const ua = navigator.userAgent;
+    const mine = /iPhone|iPad|Android/.test(ua) ? null : /Windows/.test(ua) ? "windows" : /Mac/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : null;
+    $("#relMeta").innerHTML = `<a href="${esc(rel.html_url)}">${esc(rel.tag_name)}</a>, published ${(rel.published_at || "").slice(0, 10)}${rel.prerelease ? " (pre-release)" : ""}`;
+    const groups = {};
+    rel.assets.forEach(a => { const k = classify(a.name); if (k) (groups[k] = groups[k] || []).push(a); });
+    const order = ["windows", "mac", "linux", "other"].filter(k => groups[k]);
+    if (mine && groups[mine]) order.splice(order.indexOf(mine), 1), order.unshift(mine);
+    if (!order.length) { box.innerHTML = `<p class="note">This release has no downloadable files. <a style="color:var(--teal)" href="${esc(rel.html_url)}">Open release page</a></p>`; return; }
+    box.innerHTML = order.map(k => `
+      <div class="os${k === mine ? " mine" : ""}">
+        <div class="ico"><i class="${OS[k].icon}" aria-hidden="true"></i></div>
+        <div class="name">${OS[k].name}</div>
+        ${k === mine ? '<div class="hint">Matches your system</div>' : ""}
+        ${groups[k].map(a => {
+          const arch = archOf(a.name), ext = extOf(a.name);
+          const label = k === "other" ? a.name : `Download ${ext}${arch ? " (" + arch + ")" : ""}`;
+          return `<a class="btn" href="${esc(a.browser_download_url)}" title="${esc(a.name)}"><span>${esc(label)}</span><small>${mb(a.size)}</small></a>`;
+        }).join("")}
+      </div>`).join("");
+  } catch (e) {
+    box.innerHTML = `<p class="note">Could not load the latest release (${esc(e.message)}). <a style="color:var(--teal)" href="https://github.com/bitopsy/voidborn/releases">Open the releases page</a></p>`;
+  }
+}
+showLatest();
 
 async function main() {
   const [raw, traffic] = await Promise.all([

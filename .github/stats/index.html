@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voidborn stats</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0c1519; --panel:#122229; --line:#1f3640; --text:#d9e6e8; --dim:#7f9aa1;
+    --teal:#3fd0c0; --amber:#e7b04a; --rose:#e0707a; --blue:#6aa7e8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:1100px;margin:0 auto;padding:32px 20px 64px}
+  h1,h2,.num{font-family:Georgia,"Times New Roman",serif;font-weight:400}
+  h1{font-size:34px;margin:0 0 4px}
+  h2{font-size:20px;margin:36px 0 12px}
+  .sub{color:var(--dim);margin:0 0 28px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+  .kpi .num{font-size:30px;line-height:1.1}
+  .kpi .lbl{color:var(--dim);font-size:13px;margin-top:4px}
+  .kpi .d{color:var(--teal);font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+  .card h3{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--dim)}
+  canvas{max-height:300px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:500}
+  td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+  .assets{color:var(--dim);font-size:12px}
+  .note{color:var(--dim);font-size:13px;margin-top:8px}
+  .wrap{overflow-x:auto}
+  @media(max-width:520px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Voidborn</h1>
+  <p class="sub" id="sub">Loading…</p>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Downloads</h2>
+  <div class="grid">
+    <div class="card"><h3>Downloads per day</h3><canvas id="cDaily"></canvas></div>
+    <div class="card"><h3>Cumulative downloads by tag</h3><canvas id="cTags"></canvas></div>
+  </div>
+  <div class="card wrap" style="margin-top:16px">
+    <h3>Per tag</h3>
+    <table id="tagTable"></table>
+    <p class="note">Only uploaded release assets are counted. Source-code archives and tags without a release have no download stats.</p>
+  </div>
+
+  <h2>Traffic</h2>
+  <div class="grid">
+    <div class="card"><h3>Views</h3><canvas id="cViews"></canvas></div>
+    <div class="card"><h3>Clones</h3><canvas id="cClones"></canvas></div>
+  </div>
+  <p class="note" id="trafficNote"></p>
+
+  <h2>Community and sources</h2>
+  <div class="grid">
+    <div class="card"><h3>Stars and forks</h3><canvas id="cStars"></canvas></div>
+    <div class="card"><h3>Top referrers (latest 14 days)</h3><table id="refs"></table></div>
+    <div class="card" style="grid-column:1/-1"><h3>Popular pages (latest 14 days)</h3><table id="paths"></table></div>
+  </div>
+</main>
+
+<script>
+const C = {teal:"#3fd0c0",amber:"#e7b04a",rose:"#e0707a",blue:"#6aa7e8",violet:"#a98be0",green:"#8fd16a",sand:"#c9b79a",grey:"#7f9aa1"};
+const PAL = Object.values(C);
+Chart.defaults.color = "#7f9aa1";
+Chart.defaults.borderColor = "#1f3640";
+Chart.defaults.font.family = "system-ui, sans-serif";
+const $ = s => document.querySelector(s);
+const sum = a => a.reduce((x, y) => x + y, 0);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mk = (id, cfg) => new Chart($(id), cfg);
+
+async function main() {
+  const [raw, traffic] = await Promise.all([
+    fetch("data/snapshots.jsonl", {cache: "no-store"}).then(r => r.text()),
+    fetch("data/traffic.json", {cache: "no-store"}).then(r => r.json()).catch(() => ({views: {}, clones: {}}))
+  ]);
+  let snaps = raw.trim().split("\n").filter(Boolean).map(JSON.parse);
+  // one snapshot per day (keep the last)
+  const byDay = new Map(); snaps.forEach(s => byDay.set(s.ts.slice(0, 10), s));
+  snaps = [...byDay.values()];
+  const last = snaps[snaps.length - 1];
+  const days = snaps.map(s => s.ts.slice(0, 10));
+
+  const tagTotals = s => Object.fromEntries(s.releases.map(r => [r.tag, sum(r.assets.map(a => a.count))]));
+  const totals = snaps.map(s => sum(Object.values(tagTotals(s))));
+  const daily = totals.map((t, i) => i ? Math.max(0, t - totals[i - 1]) : 0);
+
+  // 7-day delta
+  const ref = snaps.findIndex(s => (new Date(last.ts) - new Date(s.ts)) / 864e5 <= 7);
+  const base = snaps[Math.max(0, ref === -1 ? snaps.length - 1 : ref)];
+  const dl7 = totals[totals.length - 1] - sum(Object.values(tagTotals(base)));
+
+  const tv = Object.entries(traffic.views).sort(), tc = Object.entries(traffic.clones).sort();
+  const v14 = sum(tv.slice(-14).map(([, d]) => d.count)), c14 = sum(tc.slice(-14).map(([, d]) => d.count));
+
+  $("#sub").textContent = `github.com/bitopsy/voidborn · ${snaps.length} snapshot${snaps.length > 1 ? "s" : ""}, latest ${last.ts.slice(0, 10)}`;
+  const kpi = (n, l, d) => `<div class="kpi"><div class="num">${n.toLocaleString()}</div><div class="lbl">${l}</div>${d ? `<div class="d">${d}</div>` : ""}</div>`;
+  $("#kpis").innerHTML =
+    kpi(totals[totals.length - 1], "total downloads", snaps.length > 1 ? `+${dl7} in 7 days` : "") +
+    kpi(last.releases.length, "releases") +
+    kpi(last.stars, "stars") + kpi(last.forks, "forks") +
+    kpi(v14, "views, 14 days") + kpi(c14, "clones, 14 days");
+
+  // downloads per day
+  mk("#cDaily", {type: "bar", data: {labels: days, datasets: [{label: "Downloads", data: daily, backgroundColor: C.teal}]},
+    options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}});
+
+  // cumulative by tag (top 8 by current total)
+  const latestT = tagTotals(last);
+  const topTags = Object.entries(latestT).sort((a, b) => b[1] - a[1]).slice(0, 8).map(e => e[0]);
+  mk("#cTags", {type: "line", data: {labels: days, datasets: topTags.map((t, i) => ({
+      label: t, data: snaps.map(s => tagTotals(s)[t] || 0), borderColor: PAL[i], backgroundColor: PAL[i] + "88",
+      fill: true, pointRadius: 0, tension: .2}))},
+    options: {interaction: {mode: "index", intersect: false}, scales: {y: {stacked: true, beginAtZero: true}}}});
+
+  // per-tag table
+  const baseT = tagTotals(base);
+  const rows = [...last.releases].sort((a, b) => new Date(b.published) - new Date(a.published));
+  $("#tagTable").innerHTML = `<tr><th>Tag</th><th>Published</th><th class="r">Total</th><th class="r">Last 7 days</th><th>Assets</th></tr>` +
+    rows.map(r => {
+      const t = latestT[r.tag];
+      return `<tr><td>${esc(r.tag)}${r.prerelease ? " (pre)" : ""}</td><td>${(r.published || "").slice(0, 10)}</td>
+        <td class="r">${t.toLocaleString()}</td><td class="r">${snaps.length > 1 ? "+" + (t - (baseT[r.tag] || 0)) : "–"}</td>
+        <td class="assets">${r.assets.map(a => `${esc(a.name)}: ${a.count}`).join("<br>") || "no assets"}</td></tr>`;
+    }).join("");
+
+  // traffic
+  const line = (id, data, label, color) => mk(id, {type: "line", data: {labels: data.map(d => d[0]), datasets: [
+      {label, data: data.map(d => d[1].count), borderColor: color, backgroundColor: color + "33", fill: true, tension: .2, pointRadius: 2},
+      {label: "Unique", data: data.map(d => d[1].uniques), borderColor: C.amber, borderDash: [4, 3], pointRadius: 0, tension: .2}]},
+    options: {interaction: {mode: "index", intersect: false}, scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}});
+  if (tv.length) line("#cViews", tv, "Views", C.blue); if (tc.length) line("#cClones", tc, "Clones", C.teal);
+  $("#trafficNote").textContent = tv.length ? "" :
+    "No traffic data yet. Traffic needs a token with push access (STATS_TOKEN secret). GitHub keeps only 14 days, so history builds up from the first run.";
+
+  // stars / forks
+  mk("#cStars", {type: "line", data: {labels: days, datasets: [
+    {label: "Stars", data: snaps.map(s => s.stars), borderColor: C.amber, pointRadius: 2},
+    {label: "Forks", data: snaps.map(s => s.forks), borderColor: C.violet, pointRadius: 2}]},
+    options: {scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}});
+
+  const tbl = (el, a, k) => $(el).innerHTML = a.length
+    ? `<tr><th>${k}</th><th class="r">Views</th><th class="r">Unique</th></tr>` + a.map(x => `<tr><td>${esc(x.path || x.referrer)}</td><td class="r">${x.count}</td><td class="r">${x.uniques}</td></tr>`).join("")
+    : `<tr><td class="assets">No data (needs push-access token)</td></tr>`;
+  tbl("#refs", last.referrers, "Source"); tbl("#paths", last.paths, "Path");
+}
+main().catch(e => { $("#sub").textContent = "Could not load data: " + e.message; });
+</script>
+</body>
+</html>

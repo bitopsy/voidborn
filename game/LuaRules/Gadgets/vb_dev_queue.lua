@@ -268,6 +268,29 @@ end
 --------------------------------------------------------------------------------
 -- queue operations
 --------------------------------------------------------------------------------
+-- the tier 2 (or higher) lab that should build a forge design: the one the panel named if it is a tier 2 lab of this team,
+-- otherwise the team's own tier 2 lab that is finished and has the shortest line.  Never a lab that does not exist.
+local function LabTier(fac)
+	local fd = fac and UnitDefs[Spring.GetUnitDefID(fac) or -1]
+	return tonumber(fd and fd.customParams and fd.customParams.tier) or 1
+end
+
+local function PickT2Lab(teamID, named)
+	named = OwnFactory(teamID, named)
+	if named and LabTier(named) >= 2 then return named end
+	local best, bestScore
+	for _, uid in ipairs(Spring.GetTeamUnits(teamID) or {}) do
+		local did = Spring.GetUnitDefID(uid)
+		if did and IsLab(did) and LabTier(uid) >= 2 then
+			local score = 0
+			if not FactoryReady(uid) then score = score + 1000 end         -- prefer a lab that is already finished
+			for _, e in ipairs(queues[teamID] or {}) do if (e.line or 0) == uid then score = score + e.n end end
+			if not bestScore or score < bestScore then best, bestScore = uid, score end
+		end
+	end
+	return best
+end
+
 local function Add(teamID, playerID, spec, n)
 	local tid = SafeId(spec.id)
 	if tid == "" then tid = "custom" end
@@ -295,20 +318,22 @@ local function Add(teamID, playerID, spec, n)
 			Spring.SendMessageToPlayer(playerID, "[VB] the unit forge is switched off in this game (modoption vb_forge)")
 			return
 		end
-		-- ... and has to own a finished tier 2 factory (upgrade the faction's factory first)
+		-- ... and has to own the factory tier that the modoption vb_forge_unlock names (never = locked)
 		if GG.VB_ForgeUnlocked and not GG.VB_ForgeUnlocked(teamID) then
-			Spring.SendMessageToPlayer(playerID, "[VB] custom units need a Tier 2 factory: upgrade your factory first")
+			Spring.SendMessageToPlayer(playerID, "[VB] " .. (GG.VB_ForgeHint and GG.VB_ForgeHint() or "custom units are locked"))
 			return
 		end
 		if spec.lua and not (GG.VB_DevAllowed and GG.VB_DevAllowed(playerID)) then spec.lua = nil end
 		-- designs are built by a TIER 2 lab and get that lab's own line (the units appear next to it);
 		-- without a lab that is tier 2 (cheats, or the build panel did not name one) they share the team line
-		local fac = OwnFactory(teamID, spec.fac)
-		local fd = fac and UnitDefs[Spring.GetUnitDefID(fac)]
-		if fac and (tonumber(fd and fd.customParams and fd.customParams.tier) or 1) >= 2 then
-			line, spec.fac = fac, fac
+		local fac = PickT2Lab(teamID, spec.fac)
+		if fac then
+			line, spec.fac = fac, fac           -- built on that lab's line: it waits (state p) until the lab is finished
+		elseif Spring.IsCheatingEnabled and Spring.IsCheatingEnabled() then
+			spec.fac = nil                      -- sandbox (cheats): the shared team line, no lab needed
 		else
-			spec.fac = nil
+			Spring.SendMessageToPlayer(playerID, "[VB] custom units are built by a Tier 2 lab: build one (or upgrade a lab) first")
+			return
 		end
 	end
 	spec.team = teamID

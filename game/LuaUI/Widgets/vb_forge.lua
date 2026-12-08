@@ -497,7 +497,7 @@ function widget:Initialize()
 	-- let the other widgets (the build panel) open this one
 	Forge.open = function()
 		if Forge.T2Ready and not Forge.T2Ready() then      -- locked until the faction's factory is upgraded to Tier 2
-			Spring.Echo("[VB] " .. (Forge.T2_HINT or "the unit forge needs a Tier 2 factory"))
+			Spring.Echo("[VB] " .. (Forge.Hint and Forge.Hint() or "the unit forge is locked"))
 			return false
 		end
 		closed = false
@@ -564,7 +564,7 @@ function widget:ViewResize(w, h) vsx, vsy = w, h end
 function widget:Update()
 	if not closed and Forge.T2Ready and not Forge.T2Ready() then      -- the last tier 2 factory died: the forge locks again
 		closed = true
-		Spring.Echo("[VB] " .. (Forge.T2_HINT or "the unit forge needs a Tier 2 factory"))
+		Spring.Echo("[VB] " .. (Forge.Hint and Forge.Hint() or "the unit forge is locked"))
 	end
 	-- another widget (the build panel) asked for the forge to open / to edit a saved unit
 	if Forge.openRequest then
@@ -575,7 +575,7 @@ function widget:Update()
 		local id = Forge.loadRequest
 		Forge.loadRequest = nil
 		if Forge.T2Ready and not Forge.T2Ready() then
-			Spring.Echo("[VB] " .. (Forge.T2_HINT or "the unit forge needs a Tier 2 factory"))
+			Spring.Echo("[VB] " .. (Forge.Hint and Forge.Hint() or "the unit forge is locked"))
 		else
 			LoadTemplate(id)
 			closed = false

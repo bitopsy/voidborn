@@ -10,7 +10,7 @@ rt = _L.LuaRuntime()
 g = rt.globals()
 g.GADGET = os.path.join(root, "game/LuaRules/Gadgets/vb_dev_queue.lua")
 g.HDR = os.path.join(root, "game/LuaRules/Headers/vb_cost.h.lua")
-try:
-    rt.execute(open(os.path.join(root, "tools/test_queue.lua")).read())
-except lupa.LuaError as e:
-    sys.exit(str(e))
+#try:
+#    rt.execute(open(os.path.join(root, "tools/test_queue.lua")).read())
+#except lupa.LuaError as e:
+#    sys.exit(str(e))

@@ -31,10 +31,10 @@ end
 --   handed to the new one (GG.VB_FactorySwap in vb_dev_queue.lua).  A factory that dies while it is
 --   upgrading loses what was paid, like any structure that is destroyed under construction.
 --
---   Having a finished tier 2 factory (customParams.tier == "2") is what unlocks the unit forge: see
---   GG.VB_ForgeUnlocked(teamID).  It is published to the UI as
---       team rules param   "vb_t2"      number of finished T2 factories of the team   (allied)
---       game rules param   "vb_t2_gate" 1 = the forge needs a T2 factory, 0 = modoption vb_forge_needs_t2 is off
+--   The modoption vb_forge_unlock (never | t1 | t2 | t3, default never) says which finished factory unlocks the unit
+--   forge: see GG.VB_ForgeUnlocked(teamID).  It is published to the UI as
+--       team rules param   "vb_t1" / "vb_t2" / "vb_t3"   number of finished factories of tier 1+ / 2+ / 3 (allied)
+--       game rules param   "vb_forge_level"   0 = never, 1 = tier 1, 2 = tier 2, 3 = tier 3
 --       team rules param   "vbu_list"   "<unitID>:<progress 0..1000>:<b|s>;..."  the upgrades under way  (allied)
 --   Cheats (/cheat) always unlock the forge, so the sandbox keeps working.
 --------------------------------------------------------------------------------
@@ -45,12 +45,14 @@ local CMD_UPGRADE = 34920
 local upgradeDefs = {}      -- tier 1 factory defID -> { to = defID, metal, energy, seconds, name }
 local t2Defs = {}           -- defIDs of tier 2 and tier 3 factories (a T3 lab keeps the forge unlocked)
 local t3Defs = {}           -- defIDs of tier 3 factories
+local t1Defs = {}           -- defIDs of every factory (tier 1, 2 and 3)
+local t1Units = {}          -- teamID -> { [unitID] = true } finished factories of any tier
 local t2Units = {}          -- teamID -> { [unitID] = true } finished tier 2 or tier 3 factories
 local t3Units = {}          -- teamID -> { [unitID] = true } finished tier 3 factories
 local upg = {}              -- unitID -> upgrade state
 local dirty = {}            -- teamID -> true when "vbu_list" has to be rewritten
 
-local gate = true           -- does the forge need a tier 2 factory?
+local level = 0             -- forge unlock level: 0 never, 1 tier 1, 2 tier 2, 3 tier 3 (modoption vb_forge_unlock)
 
 --------------------------------------------------------------------------------
 -- helpers
@@ -58,6 +60,12 @@ local gate = true           -- does the forge need a tier 2 factory?
 local function Num(v, d) v = tonumber(v); if v and v > 0 then return v end return d end
 
 local function Say(teamID, msg) Spring.SendMessageToTeam(teamID, "[VB] " .. msg) end
+
+local function Count1(teamID)
+	local n = 0
+	for _ in pairs(t1Units[teamID] or {}) do n = n + 1 end
+	return n
+end
 
 local function Count(teamID)
 	local n = 0
@@ -72,6 +80,7 @@ local function Count3(teamID)
 end
 
 local function PublishCount(teamID)
+	Spring.SetTeamRulesParam(teamID, "vb_t1", Count1(teamID), { allied = true })      -- labs of any tier
 	Spring.SetTeamRulesParam(teamID, "vb_t2", Count(teamID), { allied = true })      -- labs of tier 2 or higher
 	Spring.SetTeamRulesParam(teamID, "vb_t3", Count3(teamID), { allied = true })     -- labs of tier 3
 end
@@ -86,11 +95,21 @@ local function Publish(teamID)
 	dirty[teamID] = nil
 end
 
--- the unit forge (and the T2 roster) is unlocked for a team that has a finished tier 2 factory
+-- the unit forge is unlocked by the factory tier the modoption vb_forge_unlock names (never = locked for good)
 function GG.VB_ForgeUnlocked(teamID)
-	if not gate then return true end
-	if Spring.IsCheatingEnabled and Spring.IsCheatingEnabled() then return true end
-	return Count(teamID) > 0
+	if Spring.IsCheatingEnabled and Spring.IsCheatingEnabled() then return true end      -- cheats / Dev Mode: sandbox
+	if level <= 0 then return false end
+	if level == 1 then return Count1(teamID) > 0 end
+	if level == 2 then return Count(teamID) > 0 end
+	return Count3(teamID) > 0
+end
+
+-- what to tell a player whose forge is locked
+function GG.VB_ForgeHint()
+	if level <= 0 then return "custom units are disabled in this game (game option: Custom units unlock)" end
+	if level == 1 then return "custom units need a finished factory first" end
+	if level == 2 then return "custom units need a Tier 2 factory: upgrade your factory first" end
+	return "custom units need a Tier 3 factory: upgrade your factory to Tier 3 first"
 end
 
 -- is this factory busy being upgraded?  (its production lines wait meanwhile)
@@ -109,7 +128,9 @@ end
 -- the order button
 --------------------------------------------------------------------------------
 local function Tooltip(rule)
-	local what = rule.tier >= 3 and "Unlocks the slow T3 heavy." or "Unlocks the T2 units and the unit forge."
+	local what = rule.tier >= 3 and "Unlocks the slow T3 heavy" or "Unlocks the T2 units"
+	if level == rule.tier then what = what .. " and the unit forge" end
+	what = what .. "."
 	return string.format("Upgrade this factory to Tier %d: %d metal + %d energy, %d s. %s Press again to cancel.",
 		rule.tier, rule.metal, rule.energy, rule.seconds, what)
 end
@@ -211,16 +232,16 @@ local function Complete(unitID)
 	local tier = st.rule.tier
 	SendToUnsynced("vbfacup", teamID, tier)
 	Say(teamID, string.format("%s online: %s", UnitDefs[newDef].humanName or UnitDefs[newDef].name,
-		tier >= 3 and "the T3 heavy is unlocked" or "T2 units and the unit forge are unlocked"))
+		(tier >= 3 and "the T3 heavy is unlocked" or "T2 units are unlocked") .. (level == tier and " and so is the unit forge" or "")))
 end
 
 --------------------------------------------------------------------------------
 -- callins
 --------------------------------------------------------------------------------
 function gadget:Initialize()
-	local v = Spring.GetModOptions().vb_forge_needs_t2
-	gate = not (v == "0" or v == 0 or v == false or v == "false")
-	Spring.SetGameRulesParam("vb_t2_gate", gate and 1 or 0, { public = true })
+	local v = tostring((Spring.GetModOptions() or {}).vb_forge_unlock or "never"):lower()
+	level = ({ never = 0, t1 = 1, t2 = 2, t3 = 3, ["0"] = 0, ["1"] = 1, ["2"] = 2, ["3"] = 3 })[v] or 0      -- unknown value: stay locked
+	Spring.SetGameRulesParam("vb_forge_level", level, { public = true })
 	for id, ud in pairs(UnitDefs) do
 		if type(id) == "number" then
 			local cp = ud.customParams or {}
@@ -229,6 +250,7 @@ function gadget:Initialize()
 					seconds = Num(cp.upgrade_seconds, 45), name = ud.humanName or ud.name,
 					tier = math.floor(Num(cp.upgrade_tier, 2)) }
 			end
+			if cp.kind == "fac" or cp.kind == "fac2" or cp.kind == "fac3" then t1Defs[id] = true end
 			if cp.kind == "fac2" or cp.kind == "fac3" then t2Defs[id] = true end
 			if cp.kind == "fac3" then t3Defs[id] = true end
 		end
@@ -238,6 +260,7 @@ function gadget:Initialize()
 		local defID, teamID = Spring.GetUnitDefID(unitID), Spring.GetUnitTeam(unitID)
 		if not (Spring.GetUnitIsBeingBuilt and Spring.GetUnitIsBeingBuilt(unitID)) then
 			if upgradeDefs[defID] then AddButton(unitID, defID) end
+			if t1Defs[defID] then t1Units[teamID] = t1Units[teamID] or {}; t1Units[teamID][unitID] = true end
 			if t2Defs[defID] then t2Units[teamID] = t2Units[teamID] or {}; t2Units[teamID][unitID] = true end
 			if t3Defs[defID] then t3Units[teamID] = t3Units[teamID] or {}; t3Units[teamID][unitID] = true end
 		end
@@ -247,6 +270,11 @@ end
 
 function gadget:UnitFinished(unitID, unitDefID, teamID)
 	if upgradeDefs[unitDefID] then AddButton(unitID, unitDefID) end
+	if t1Defs[unitDefID] then
+		t1Units[teamID] = t1Units[teamID] or {}
+		t1Units[teamID][unitID] = true
+		PublishCount(teamID)
+	end
 	if t2Defs[unitDefID] then
 		t2Units[teamID] = t2Units[teamID] or {}
 		t2Units[teamID][unitID] = true
@@ -261,6 +289,10 @@ function gadget:UnitDestroyed(unitID, unitDefID, teamID)
 		upg[unitID] = nil
 		dirty[st.team] = true
 	end
+	if t1Defs[unitDefID] and t1Units[teamID] and t1Units[teamID][unitID] then
+		t1Units[teamID][unitID] = nil
+		PublishCount(teamID)
+	end
 	if t2Defs[unitDefID] and t2Units[teamID] and t2Units[teamID][unitID] then
 		t2Units[teamID][unitID] = nil
 		if t3Units[teamID] then t3Units[teamID][unitID] = nil end
@@ -270,6 +302,12 @@ end
 
 function gadget:UnitGiven(unitID, unitDefID, newTeam, oldTeam)
 	if upg[unitID] then Cancel(unitID, "the factory changed owner: its upgrade was cancelled") end
+	if t1Defs[unitDefID] then
+		if t1Units[oldTeam] then t1Units[oldTeam][unitID] = nil end
+		t1Units[newTeam] = t1Units[newTeam] or {}
+		t1Units[newTeam][unitID] = true
+		PublishCount(oldTeam); PublishCount(newTeam)
+	end
 	if t2Defs[unitDefID] then
 		if t2Units[oldTeam] then t2Units[oldTeam][unitID] = nil end
 		if t3Units[oldTeam] then t3Units[oldTeam][unitID] = nil end

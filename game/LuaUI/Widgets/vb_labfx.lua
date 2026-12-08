@@ -259,8 +259,11 @@ local function DrawModel(defID, team, st, now, col, a)
 	if not ud or not gl.UnitShape then return end
 	local unitR = max(ud.radius or 24, 8)
 	local unitH = max(ud.height or unitR * 1.5, 8)
-	local scale = min(max(st.r * 0.9 / unitR, 0.3), 1.3)
-	local baseY = st.y + st.h + MODEL_GAP + sin(now * 1.6) * 2.5
+	-- the hologram always hovers above the LAB (lx..lh), even when the animation rings are drawn around a real nanoframe
+	local lx, ly, lz = st.lx or st.x, st.ly or st.y, st.lz or st.z
+	local lr, lh = st.lr or st.r, st.lh or st.h
+	local scale = min(max(lr * 0.9 / unitR, 0.3), 1.3)
+	local baseY = ly + lh + MODEL_GAP + sin(now * 1.6) * 2.5
 	local prog  = min(max(st.prog, 0), 1)
 	local level = baseY + prog * unitH * scale
 	local spin  = now * MODEL_SPIN
@@ -274,7 +277,7 @@ local function DrawModel(defID, team, st, now, col, a)
 	if REVEAL == "grow" then
 		-- no clip plane: the model grows up from its feet
 		glPush()
-		glTranslate(st.x, baseY, st.z)
+		glTranslate(lx, baseY, lz)
 		glRotate(spin, 0, 1, 0)
 		glScale(scale, scale * max(prog, 0.04), scale)
 		gl.Color(1, 1, 1, min(1, a))
@@ -283,7 +286,7 @@ local function DrawModel(defID, team, st, now, col, a)
 	elseif prog > 0.003 then
 		gl.ClipPlane(1, 0, -1, 0, level)
 		glPush()
-		glTranslate(st.x, baseY, st.z)
+		glTranslate(lx, baseY, lz)
 		glRotate(spin, 0, 1, 0)
 		glScale(scale, scale, scale)
 		gl.Color(1, 1, 1, min(1, a))
@@ -297,7 +300,7 @@ local function DrawModel(defID, team, st, now, col, a)
 		gl.PolygonMode(GL.FRONT_AND_BACK, GL.LINE)
 		gl.LineWidth(1)
 		glPush()
-		glTranslate(st.x, baseY, st.z)
+		glTranslate(lx, baseY, lz)
 		glRotate(spin, 0, 1, 0)
 		glScale(scale, scale, scale)
 		gl.Color(col[1], col[2], col[3], 0.45 * a)
@@ -312,24 +315,24 @@ local function DrawModel(defID, team, st, now, col, a)
 	gl.Blending(GL.SRC_ALPHA, GL.ONE)
 	gl.LineWidth(3)
 	glColor(1, 1, 1, 0.8 * a)
-	FlatRing(st.x, level, st.z, unitR * scale * 1.15)
+	FlatRing(lx, level, lz, unitR * scale * 1.15)
 	gl.LineWidth(1)
 	glColor(col[1], col[2], col[3], 0.5 * a)
-	FlatRing(st.x, level, st.z, unitR * scale * 1.45)
+	FlatRing(lx, level, lz, unitR * scale * 1.45)
 	-- a faint light column from the lab up to the hologram
 	glColor(col[1], col[2], col[3], 0.18 * a)
 	glBeginEnd(GL_LINES, function()
 		for k = 0, 3 do
 			local ang = k * pi / 2 + now * 0.5
-			local x, z = st.x + cos(ang) * unitR * scale * 0.9, st.z + sin(ang) * unitR * scale * 0.9
-			glVertex(x, st.y + st.h, z); glVertex(x, baseY, z)
+			local x, z = lx + cos(ang) * unitR * scale * 0.9, lz + sin(ang) * unitR * scale * 0.9
+			glVertex(x, ly + lh, z); glVertex(x, baseY, z)
 		end
 	end)
 end
 
 -- the queue, parsed from the team rules param every 0.1 s:  vbq[labUnitID] = { prog 0..1, stalled, tid }
 local vbq, vbqT = {}, -1
-local baseOf = {}     -- queue entry id -> unit def name (team rules param vbqb, published by vb_dev_queue.lua)
+local baseOf = {}     -- teamID -> { queue entry id -> unit def name } (team rules param vbqb, published by vb_dev_queue.lua)
 local function RefreshQueue(now)
 	if now - vbqT < 0.1 then return end
 	vbqT = now
@@ -340,7 +343,9 @@ local function RefreshQueue(now)
 	for _, team in ipairs(teams or {}) do
 		local bstr = Spring.GetTeamRulesParam(team, "vbqb")
 		if type(bstr) == "string" and bstr ~= "" then
-			for tid, base in bstr:gmatch("([^;=]+)=([^;=]+)") do baseOf[tid] = base end
+			local tb = {}
+			baseOf[team] = tb
+			for tid, base in bstr:gmatch("([^;=]+)=([^;=]+)") do tb[tid] = base end
 		end
 		local str = Spring.GetTeamRulesParam(team, "vbq")
 		if type(str) == "string" and str ~= "" then
@@ -348,7 +353,7 @@ local function RefreshQueue(now)
 				local id, _, pr, stt, line = entry:match("^(.-)|(%-?%d+)|(%-?%d+)|(%a)|(%d+)$")
 				line = tonumber(line)
 				if line and line ~= 0 and (stt == "b" or stt == "s") then
-					vbq[line] = { prog = (tonumber(pr) or 0) / 1000, stalled = (stt == "s"), tid = id }
+					vbq[line] = { prog = (tonumber(pr) or 0) / 1000, stalled = (stt == "s"), tid = id, team = team }
 				end
 			end
 		end
@@ -382,7 +387,8 @@ function widget:DrawWorld()
 		if info and drawn < MAX_LABS then
 			local q = vbq[lab]
 			local st = state[lab]
-			local key, prog, stalled, x, y, z, r, h, R
+			local key, prog, stalled, x, y, z, r, h, R, defID
+			local fx, fy, fz, fr, fh      -- the lab itself (the hologram hovers above it)
 			if q then
 				-- queue production: drawn on the lab itself
 				x, y, z = spGetUnitPosition(lab)
@@ -391,6 +397,7 @@ function widget:DrawWorld()
 					key, prog, stalled = q.tid, q.prog, q.stalled
 					r, R = lr * 0.8, lr * 1.25 + 10
 					h = spGetUnitHeight(lab) or lr * 1.5
+					fx, fy, fz, fr, fh = x, y, z, lr * 0.8, h
 				end
 			else
 				-- engine production (a real nanoframe): drawn around the new unit
@@ -403,15 +410,19 @@ function widget:DrawWorld()
 							key, prog, stalled = tid, pg or 0, false
 							r = spGetUnitRadius(tid) or 24
 							h = spGetUnitHeight(tid) or r * 1.5
+							defID = spGetUnitDefID(tid)
+							-- the hologram hovers above the lab that builds it, not above the nanoframe
+							fx, fy, fz = spGetUnitPosition(lab)
+							fr = (spGetUnitRadius(lab) or 40) * 0.8
+							fh = spGetUnitHeight(lab) or fr * 1.9
 						end
 					end
 				end
 			end
 
-			local defID
 			if q then
-				local nm = baseOf[q.tid] or (q.tid and q.tid:match("^d_(.+)$"))
-				local bd = nm and UnitDefNames[nm]
+				local nm = (baseOf[q.team] and baseOf[q.team][q.tid]) or q.tid
+				local bd = UnitDefNames[nm] or (q.tid and UnitDefNames[q.tid:match("^d_(.+)$") or ""])
 				defID = bd and bd.id
 			end
 
@@ -430,6 +441,7 @@ function widget:DrawWorld()
 					end
 					st.last, st.prog, st.stalled = now, prog, stalled
 					st.x, st.y, st.z, st.r, st.h, st.R = x, y, z, r, h, R
+					st.lx, st.ly, st.lz, st.lr, st.lh = fx or x, fy or y, fz or z, fr or r, fh or h
 					st.col = stalled and RED or info.col
 					if not started then Begin() end
 					local a = min(1, (now - st.t0) / FADE_IN) * ALPHA
@@ -437,10 +449,10 @@ function widget:DrawWorld()
 					DrawLab(st, st.col, now, a)
 					if dbg and now - dbgT > 1 then
 						dbgT = now
-						Spring.Echo(string.format("[VB labfx] lab %d  entry=%s  base=%s  def=%s  prog=%.2f  stalled=%s",
-							lab, tostring(q and q.tid), tostring(q and baseOf[q.tid]), tostring(defID and UnitDefs[defID].name), prog or 0, tostring(stalled)))
+						Spring.Echo(string.format("[VB labfx] lab %d  entry=%s  base=%s  def=%s  path=%s  prog=%.2f  stalled=%s",
+							lab, tostring(q and q.tid), tostring(q and baseOf[q.team] and baseOf[q.team][q.tid]), tostring(defID and UnitDefs[defID].name), q and "queue" or "engine", prog or 0, tostring(stalled)))
 					end
-					if MODEL_PREVIEW and q and defID then
+					if MODEL_PREVIEW and defID then
 						local ok, err = pcall(DrawModel, defID, Spring.GetUnitTeam(lab), st, now, st.col, a)
 						if not ok then
 							-- put the GL state back and say what failed, once

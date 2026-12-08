@@ -34,7 +34,7 @@ end
 local okCH, CostH = pcall(VFS.Include, "LuaRules/Headers/vb_cost.h.lua")
 local BUILD_POWER = (okCH and type(CostH) == "table" and tonumber(CostH.BUILD_POWER)) or 100
 
--- Tier 2: the [+] tile and the saved designs stay grey until the faction's factory is upgraded to Tier 2.
+-- the [+] tile and the saved designs stay grey until the factory tier of the game option "Custom units unlock" is reached.
 local function T2Locked()
 	local F = ForgeRef()
 	return F.T2Ready and not F.T2Ready() or false
@@ -916,9 +916,13 @@ local function DrawHoverInfo(F, queue, TplQ, x1, y2, w, s)
 		if T2Locked() then
 			local c, prog = UpgradeCost(), UpgradeProgress()
 			l1 = "Unit forge - LOCKED"
-			l2 = "Upgrade a factory to Tier 2 first: select your factory and press [Upgrade T2]."
-			l3 = prog and string.format("Upgrade under way: %d%%   (%d metal + %d energy)", math.floor(prog * 100 + 0.5), c.metal, c.energy)
-				or string.format("Cost: %d metal + %d energy.  Custom units and saved designs unlock when it is done.", c.metal, c.energy)
+			l2 = (F.Hint and F.Hint() or "Custom units are locked") .. "."
+			if (F.ForgeLevel and F.ForgeLevel() or 2) <= 0 then
+				l3 = "Switched off by the game option. Cheats / Dev Mode open it for testing."
+			else
+				l3 = prog and string.format("Upgrade under way: %d%%   (%d metal + %d energy)", math.floor(prog * 100 + 0.5), c.metal, c.energy)
+					or string.format("Cost of an upgrade: %d metal + %d energy.  Custom units and saved designs unlock when the factory tier is reached.", c.metal, c.energy)
+			end
 			cr, cg, cb = 1, 0.7, 0.3
 		else
 			l1 = "Unit forge"
@@ -943,7 +947,7 @@ local function DrawHoverInfo(F, queue, TplQ, x1, y2, w, s)
 			p = "PENDING: the factory is still being built or upgraded" })[q.st] or nil
 		if q then l2 = l2 .. "   |   " .. math.floor(q.prog * 100 + 0.5) .. "%  " .. (st or "") end
 		local l3 = "click +1 (shift +5)   right-click -1   middle: hold   ctrl+click: edit   red x / ctrl+right: delete"
-		if T2Locked() then l3 = "LOCKED: upgrade your factory to Tier 2 first (select it, press [Upgrade T2])" end
+		if T2Locked() then l3 = "LOCKED: " .. ((ForgeRef().Hint and ForgeRef().Hint() or "custom units are locked")) end
 		local tw = math.max(w, VBFont.Width(l3, 9) + 14, VBFont.Width(l2, 10) + 14, VBFont.Width(l1, 11) + 14)
 		Box(x1, y2 + 2, x1 + tw, y2 + 46, 0.06, 0.06, 0.09, 0.94)
 		Frame(x1, y2 + 2, x1 + tw, y2 + 46, 0.35, 0.9, 1, 0.8)
@@ -1299,7 +1303,7 @@ function widget:MousePress(x, y, button)
 			if r.drag then UserTookOver(); drag = { x - px, y - py } return true end
 			if r.plus and T2Locked() then      -- greyed out: say what to do instead of opening anything
 				Snd("ui_error", 0.8)
-				Spring.Echo("[VB] " .. (ForgeRef().T2_HINT or "Custom units need a Tier 2 factory: upgrade your factory first"))
+				Spring.Echo("[VB] " .. (ForgeRef().Hint and ForgeRef().Hint() or "Custom units are locked"))
 				return true
 			end
 			if r.plus then
@@ -1327,7 +1331,7 @@ function widget:MousePress(x, y, button)
 			if r.tpl and T2Locked() and not (button == 3 and select(2, Spring.GetModKeyState())) then
 				-- a saved design cannot be built (or edited) until the Tier 2 factory is up; ctrl+right still deletes it
 				Snd("ui_error", 0.8)
-				Spring.Echo("[VB] " .. (ForgeRef().T2_HINT or "Custom units need a Tier 2 factory: upgrade your factory first"))
+				Spring.Echo("[VB] " .. (ForgeRef().Hint and ForgeRef().Hint() or "Custom units are locked"))
 				return true
 			end
 			if r.tpl then

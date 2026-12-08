@@ -86,15 +86,25 @@ F.openRequest = F.openRequest or false
 F.open = F.open or nil          -- set by the forge widget when it starts
 F.IsForgeReady = F.IsForgeReady or function() return F.open ~= nil end
 
--- Tier 2: custom units need a finished tier 2 factory.  The gadget vb_factory_upgrade.lua publishes the state
--- (game rule "vb_t2_gate", team rule "vb_t2"); with no gadget, with the modoption vb_forge_needs_t2 off, or with
--- cheats on, the forge is always open.  Used by the build panel ([+] tile, saved designs) and the forge itself.
-function F.T2Ready()
-	if tonumber(Spring.GetGameRulesParam("vb_t2_gate")) ~= 1 then return true end
+-- Custom units are unlocked by a finished factory of the tier the modoption vb_forge_unlock names (never | t1 | t2 | t3).
+-- The gadget vb_factory_upgrade.lua publishes the state (game rule "vb_forge_level" 0..3, team rules "vb_t1"/"vb_t2"/"vb_t3");
+-- with no gadget, or with cheats on, the forge is always open.  Used by the build panel ([+] tile, saved designs) and the forge itself.
+function F.ForgeLevel() return tonumber(Spring.GetGameRulesParam("vb_forge_level")) end      -- nil: no gadget
+function F.T2Ready()      -- (name kept: "is the forge unlocked for my team?")
+	local lvl = F.ForgeLevel()
+	if not lvl then return true end
 	if Spring.IsCheatingEnabled and Spring.IsCheatingEnabled() then return true end
-	return (tonumber(Spring.GetTeamRulesParam(Spring.GetMyTeamID(), "vb_t2")) or 0) > 0
+	if lvl <= 0 then return false end
+	local key = lvl >= 3 and "vb_t3" or (lvl == 2 and "vb_t2" or "vb_t1")
+	return (tonumber(Spring.GetTeamRulesParam(Spring.GetMyTeamID(), key)) or 0) > 0
 end
-F.T2_HINT = "Custom units need a Tier 2 factory: select your factory and press Upgrade T2 first"
+function F.Hint()
+	local lvl = F.ForgeLevel() or 2
+	if lvl <= 0 then return "Custom units are disabled in this game (game option: Custom units unlock)" end
+	if lvl == 1 then return "Custom units need a finished factory first" end
+	if lvl == 2 then return "Custom units need a Tier 2 factory: select your factory and press Upgrade T2 first" end
+	return "Custom units need a Tier 3 factory: upgrade your factory to Tier 2, then Tier 3 first"
+end
 
 -- ask the forge to open itself
 function F.RequestOpen()

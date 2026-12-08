@@ -15,7 +15,7 @@ end
 --
 -- WHERE THE NUMBERS COME FROM (nothing is typed in twice)
 --     * the gadgets publish their constants as game rules params "vb_fx_*" (vb_resonance, vb_touch, vb_miasma, vb_cloak, vb_burrow),
---       vb_experience publishes "vb_split_xp" / "vb_max_growth", vb_commander_end "vb_commander_ends", vb_factory_upgrade "vb_t2_gate";
+--       vb_experience publishes "vb_split_xp" / "vb_max_growth", vb_commander_end "vb_commander_ends", vb_factory_upgrade "vb_forge_level";
 --     * what a unit or a weapon does comes from its customParams (hear, vb_kami_*, burrow*, vb_poison_*, vb_resonance, vb_touch,
 --       vb_branch*), read from UnitDefs / WeaponDefs;
 --     * the stat profile is computed from the unit definitions, so it moves when the balance does.
@@ -328,8 +328,9 @@ local function SharedRules()
 		local secs, div = Opt("mush_grow_secs", 150), Opt("mush_health_div", 15)
 		out[#out + 1] = { "MUSHROOMS", sformat("A dead unit shrinks into gray matter that sprouts mushrooms: reclaimable energy. They are about 96%% grown after %d s and hold up to the dead unit's health divided by %s.", floor(secs * 2), Num(div)) }
 	end
-	local gate = R("vb_t2_gate", Opt("vb_forge_needs_t2", 1) ~= 0 and 1 or 0) ~= 0
-	out[#out + 1] = { "TIERS", "Upgrade a factory with its Upgrade button to reach Tier 2, then Tier 3." .. (gate and " The unit forge opens at Tier 2." or "") }
+	local flv = R("vb_forge_level", 0)
+	local fnote = ({ [0] = " Custom units are disabled in this game.", [1] = " The unit forge opens with your first factory.", [2] = " The unit forge opens at Tier 2.", [3] = " The unit forge opens at Tier 3." })[flv] or ""
+	out[#out + 1] = { "TIERS", "Upgrade a factory with its Upgrade button to reach Tier 2, then Tier 3." .. fnote }
 	if R("vb_fx_burrow_on", Opt("vb_burrow", 1) ~= 0 and 1 or 0) ~= 0 and #scan.burrow > 0 then
 		local names = {}
 		for _, b in ipairs(scan.burrow) do names[#names + 1] = b.name end

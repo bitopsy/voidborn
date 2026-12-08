@@ -259,9 +259,9 @@ local STEPS = {
 
 	{ title = "The unit forge", info = true,
 	  text = function()
-		local open = Opt("vb_forge_needs_t2") == "0"
-		return "The [+] tile at the end of the build menu (or /vbforge) opens the unit forge: pick a base unit, shape its weapons and numbers, then build it like any other unit. " ..
-			(open and "It is open from the start in this game." or "It unlocks when your factory reaches Tier 2.")
+		local lv = tostring(Opt("vb_forge_unlock") or "never")
+		local when = ({ never = "Custom units are disabled in this game.", t1 = "It unlocks when your first factory is finished.", t2 = "It unlocks when your factory reaches Tier 2.", t3 = "It unlocks when your factory reaches Tier 3." })[lv] or "Custom units are disabled in this game."
+		return "The [+] tile at the end of the build menu (or /vbforge) opens the unit forge: pick a base unit, shape its weapons and numbers, then build it like any other unit. " .. when
 	  end },
 
 	{ title = "You are ready", info = true, final = true,

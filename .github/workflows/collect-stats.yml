@@ -1,0 +1,47 @@
+name: Collect repo stats
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # daily, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: collect-stats
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare stats branch
+        run: |
+          git config user.name "stats-bot"
+          git config user.email "stats-bot@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin stats >/dev/null 2>&1; then
+            git fetch origin stats
+            git worktree add -B stats stats-out origin/stats
+          else
+            git worktree add --detach stats-out
+            (cd stats-out && git checkout -q --orphan stats && git rm -rfq . || true)
+          fi
+
+      - name: Collect
+        env:
+          # Traffic (views/clones) needs a token with push/admin access.
+          # Add a PAT as the STATS_TOKEN secret; falls back to the default token (no traffic).
+          GH_TOKEN: ${{ secrets.STATS_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python .github/stats/collect.py stats-out/data
+          cp .github/stats/index.html stats-out/index.html
+          touch stats-out/.nojekyll
+
+      - name: Commit and push
+        run: |
+          cd stats-out
+          git add -A
+          git diff --cached --quiet || git commit -m "stats $(date -u +%F)"
+          git push origin stats
